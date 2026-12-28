@@ -217,6 +217,21 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       await _tts.awaitSpeakCompletion(true);
     } catch (_) {}
   }
+  Future<void> _selectBestVoice(String locale) async {
+    try {
+      List<dynamic> voices = await _tts.getVoices;
+      for (var voice in voices) {
+        String name = voice['name'].toString().toLowerCase();
+        String vLocale = voice['locale'].toString().toLowerCase();
+        if (vLocale.startsWith(locale.split('-')[0].toLowerCase()) &&
+            (name.contains('tpf') || name.contains('sfg') || name.contains('female') || name.contains('network'))) {
+          await _tts.setVoice({'name': voice['name'], 'locale': voice['locale']});
+          return;
+        }
+      }
+    } catch (_) {}
+  }
+
 
   Future<void> _initAds() async {
     try {
@@ -235,7 +250,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     } catch (_) {}
   }
 
-  Future<void> _speakText(String target, String app, double hours, String level, int seed) async {
+    Future<void> _speakText(String target, String app, double hours, String level, int seed) async {
     if (!voiceEnabled) return;
     try {
       await _tts.stop();
@@ -252,12 +267,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       var isAvailable = await _tts.isLanguageAvailable(chosenLocale);
       if (isAvailable == true || isAvailable == 1) {
         await _tts.setLanguage(chosenLocale);
+        await _selectBestVoice(chosenLocale);
       } else {
         await _tts.setLanguage('en-US');
+        await _selectBestVoice('en-US');
       }
-      // Cute Kid AI Voice Pitch & Speed
-      await _tts.setPitch(1.45);
-      await _tts.setSpeechRate(0.54);
+
+      await _tts.setPitch(1.06);
+      await _tts.setSpeechRate(0.46);
       await _tts.setVolume(1.0);
 
       final data = localizedRoastData[lang]!;
@@ -265,16 +282,18 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       String activeLevel = levels.contains(level) ? level : levels[1];
       final roastsMap = data['roasts'] as Map;
       List roasts = (roastsMap[activeLevel] ?? roastsMap.values.first) as List;
-      String roastLine = roasts[seed % roasts.length].toString().replaceAll('{app}', app).replaceAll('{hrs}', hours.toStringAsFixed(1));
-      
+      String hrsStr = hours.toStringAsFixed(1);
+      String roastLine = roasts[seed % roasts.length]
+          .toString()
+          .replaceAll('{app}', app)
+          .replaceAll('{hrs}', hrsStr)
+          .replaceAll('{h}', hrsStr)
+          .replaceAll(RegExp(r'[^\w\s\u0D80-\u0DFF\u0900-\u097F\u0600-\u06FF.,!?-]'), '');
 
-      await _tts.speak('$target! $roastLine');
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Voice note: $e')));
-      }
-    }
+      await _tts.speak('$target... $roastLine');
+    } catch (_) {}
   }
+
 
   @override
   void dispose() {
