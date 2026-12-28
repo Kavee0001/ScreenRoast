@@ -18,13 +18,14 @@ jobs:
           channel: 'stable'
       - name: Initialize Android project files
         run: flutter create . --platforms=android --project-name=screen_roast --org=com.kavee.screenroast
-      - name: Configure Manifest and MinSDK 23
+      - name: Configure Manifest, MinSDK 23, and Disable R8 Minify
         run: |
           python3 -c 'p="android/app/src/main/AndroidManifest.xml"; s=open(p).read(); s=s.replace("android:label=\"screen_roast\"","android:label=\"ScreenRoast\""); s=s.replace("<application","<uses-permission android:name=\"android.permission.INTERNET\"/>\n    <uses-permission android:name=\"com.google.android.gms.permission.AD_ID\"/>\n    <application",1); s=s.replace("</application>","    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"ca-app-pub-1646581407966796~5916824311\"/>\n    </application>"); open(p,"w").write(s)'
-          python3 -c 'import glob; p=glob.glob("android/app/build.gradle*")[0]; s=open(p).read(); s=s.replace("flutter.minSdkVersion","23"); open(p,"w").write(s)'
+          python3 -c 'import glob; p=glob.glob("android/app/build.gradle*")[0]; s=open(p).read(); s=s.replace("flutter.minSdkVersion","23"); s=s.replace("release {","release {\n            isMinifyEnabled = false\n            isShrinkResources = false"); open(p,"w").write(s)'
+          cat android/app/build.gradle.kts
       - name: Get dependencies
         run: flutter pub get
-      - name: Build Signed Debug-Key Release APK
+      - name: Build Working APK
         run: flutter build apk --release --no-shrink
       - name: Publish Direct APK
         uses: softprops/action-gh-release@v2
