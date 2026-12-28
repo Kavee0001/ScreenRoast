@@ -5,6 +5,17 @@ import 'roast_card.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  ErrorWidget.builder = (FlutterErrorDetails details) {
+    return Material(
+      color: Colors.black,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Text(details.exceptionAsString(), style: const TextStyle(color: Colors.redAccent)),
+        ),
+      ),
+    );
+  };
   runApp(const ScreenRoastApp());
 }
 
@@ -16,9 +27,7 @@ class ScreenRoastApp extends StatelessWidget {
     return MaterialApp(
       title: 'ScreenRoast',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: const Color(0xFF0D0D12),
-      ),
+      theme: ThemeData.dark().copyWith(scaffoldBackgroundColor: const Color(0xFF0D0D12)),
       home: const HomeScreen(),
     );
   }
@@ -45,7 +54,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _initAds();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _initAds());
   }
 
   Future<void> _initAds() async {
@@ -62,9 +71,7 @@ class _HomeScreenState extends State<HomeScreen> {
           onAdFailedToLoad: (ad, error) => ad.dispose(),
         ),
       )..load();
-    } catch (e) {
-      debugPrint('Ad error: $e');
-    }
+    } catch (_) {}
   }
 
   @override
