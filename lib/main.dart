@@ -175,24 +175,25 @@ class _LoginScreenState extends State<LoginScreen> {
                 TextButton(
                   onPressed: () => _submit('Legend'),
                   child: const Text('Skip & Continue as Guest', style: TextStyle(color: Colors.grey)),
-                               TextButton(
-               onPressed: () => showDialog(
-                 context: context,
-                 builder: (_) => AlertDialog(
-                   backgroundColor: const Color(0xFF16161F),
-                   title: const Text('Privacy Policy'),
-                   content: const Text(
-                     'ScreenRoast processes your screen time locally on your device. We never upload your personal app usage data to any external server.\n\nFull policy: https://github.io',
-                     style: TextStyle(fontSize: 13, color: Colors.white70),
-                   ),
-                   actions: [
-                     TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK', style: TextStyle(color: Colors.deepOrangeAccent))),
-                   ],
-                 ),
-               ),
-               child: const Text('Privacy Policy', style: TextStyle(color: Colors.white38, fontSize: 12)),
-             ),
                 ),
+                TextButton(
+                  onPressed: () => showDialog(
+                    context: context,
+                    builder: (_) => AlertDialog(
+                      backgroundColor: const Color(0xFF16161F),
+                      title: const Text('Privacy Policy'),
+                      content: const Text(
+                        'ScreenRoast processes your screen time locally on your device. We never upload your personal app usage data to any external server.',
+                        style: TextStyle(fontSize: 13, color: Colors.white70),
+                      ),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK', style: TextStyle(color: Colors.deepOrangeAccent))),
+                      ],
+                    ),
+                  ),
+                  child: const Text('Privacy Policy', style: TextStyle(color: Colors.white38, fontSize: 12)),
+                ),
+
               ],
             ),
           ),
