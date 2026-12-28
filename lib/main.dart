@@ -3,9 +3,8 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'roast_data.dart';
 import 'roast_card.dart';
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  await MobileAds.instance.initialize();
   runApp(const ScreenRoastApp());
 }
 
@@ -46,19 +45,26 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _loadBannerAd();
+    _initAds();
   }
 
-  void _loadBannerAd() {
-    _bannerAd = BannerAd(
-      adUnitId: 'ca-app-pub-1646581407966796/6463619223',
-      size: AdSize.banner,
-      request: const AdRequest(),
-      listener: BannerAdListener(
-        onAdLoaded: (_) => setState(() => _isAdLoaded = true),
-        onAdFailedToLoad: (ad, error) => ad.dispose(),
-      ),
-    )..load();
+  Future<void> _initAds() async {
+    try {
+      await MobileAds.instance.initialize();
+      _bannerAd = BannerAd(
+        adUnitId: 'ca-app-pub-1646581407966796/6463619223',
+        size: AdSize.banner,
+        request: const AdRequest(),
+        listener: BannerAdListener(
+          onAdLoaded: (_) {
+            if (mounted) setState(() => _isAdLoaded = true);
+          },
+          onAdFailedToLoad: (ad, error) => ad.dispose(),
+        ),
+      )..load();
+    } catch (e) {
+      debugPrint('Ad error: $e');
+    }
   }
 
   @override
