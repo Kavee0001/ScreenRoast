@@ -30,10 +30,9 @@ class NeuralVoiceService {
     } else if (lang == 'ar') {
       return style == 'bro' ? 'ar-SA-HamedNeural' : 'ar-SA-ZariyahNeural';
     }
-    // English Neural Voices (TikTok Viral Voices!)
-    if (style == 'kid') return 'en-US-AnaNeural'; // Cute Kid Voice
-    if (style == 'bro') return 'en-US-ChristopherNeural'; // Deep Podcast Bro
-    return 'en-US-AriaNeural'; // Sarcastic Girl
+    if (style == 'kid') return 'en-US-AnaNeural';
+    if (style == 'bro') return 'en-US-ChristopherNeural';
+    return 'en-US-AriaNeural';
   }
 
   static Future<void> speak(String text, String lang, String style) async {
@@ -47,18 +46,13 @@ class NeuralVoiceService {
       String voiceName = _pickVoiceName(lang, style);
       String pitch = (style == 'kid' && lang != 'en') ? '+22Hz' : '+0Hz';
 
-      // Free Edge Neural TTS Stream Endpoint
-      final url = Uri.parse('https://streamelements.com{Uri.encodeComponent(cleanText)}');
-      final edgeUrl = Uri.parse('https://travisvn.com');
-
       final res = await http.post(
-        edgeUrl,
+        Uri.parse('https://travisvn.com'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
-          'text': cleanText,
+          'input': cleanText,
           'voice': voiceName,
           'pitch': pitch,
-          'rate': '+2%',
         }),
       ).timeout(const Duration(seconds: 6));
 
@@ -70,7 +64,6 @@ class NeuralVoiceService {
         return;
       }
 
-      // Secondary Free Neural Fallback
       if (lang == 'en') {
         String seVoice = style == 'kid' ? 'Ivy' : (style == 'bro' ? 'Brian' : 'Amy');
         final seRes = await http.get(
@@ -86,14 +79,13 @@ class NeuralVoiceService {
       }
     } catch (_) {}
 
-    // Offline Device TTS Fallback
     try {
       Map<String, String> ttsLangs = {
         'en': 'en-US', 'si': 'si-LK', 'es': 'es-ES',
         'pt': 'pt-BR', 'hi': 'hi-IN', 'fr': 'fr-FR', 'ar': 'ar-SA',
       };
       await _fallbackTts.setLanguage(ttsLangs[lang] ?? 'en-US');
-      await _fallbackTts.setPitch(style == 'kid' ? 1.32 : (style == 'bro' ? 0.88 : 1.08));
+      await _fallbackTts.setPitch(style == 'kid' ? 1.30 : (style == 'bro' ? 0.88 : 1.08));
       await _fallbackTts.setSpeechRate(0.48);
       await _fallbackTts.speak(cleanText);
     } catch (_) {}
