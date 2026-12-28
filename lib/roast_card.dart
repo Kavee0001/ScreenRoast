@@ -1,19 +1,19 @@
 import 'dart:io';
-import 'dart:math';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:screenshot/screenshot.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'roast_data.dart';
 
-class RoastResultCard extends StatelessWidget {
+class RoastResultCard extends StatefulWidget {
   final String lang;
   final double hours;
   final String app;
   final String level;
   final int seed;
 
-  RoastResultCard({
+  const RoastResultCard({
     super.key,
     required this.lang,
     required this.hours,
@@ -22,70 +22,140 @@ class RoastResultCard extends StatelessWidget {
     required this.seed,
   });
 
-  final ScreenshotController _controller = ScreenshotController();
+  @override
+  State<RoastResultCard> createState() => _RoastResultCardState();
+}
 
-  Future<void> _share() async {
-    final img = await _controller.capture();
-    if (img == null) return;
-    final dir = await getTemporaryDirectory();
-    final file = await File('${dir.path}/roast.png').create();
-    await file.writeAsBytes(img);
-    await Share.shareXFiles([XFile(file.path)], text: 'Roasted by ScreenRoast App 🔥');
+class _RoastResultCardState extends State<RoastResultCard> {
+  final ScreenshotController _screenshotController = ScreenshotController();
+  bool _sharing = false;
+
+  Future<void> _shareCard(String roastText) async {
+    if (_sharing) return;
+    setState(() => _sharing = true);
+    try {
+      final Uint8List? image = await _screenshotController.capture(pixelRatio: 2.5);
+      if (image != null) {
+        final dir = await getTemporaryDirectory();
+        final file = File('${dir.path}/screenroast_${DateTime.now().millisecondsSinceEpoch}.png');
+        await file.writeAsBytes(image);
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [XFile(file.path)],
+            text: '$roastText 🔥 #ScreenRoast',
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Share error: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final data = localizedRoastData[lang]!;
-    final roasts = data['roasts'][level] as List;
-    final wasted = data['wasted'] as List;
-    final rng = Random(seed + hours.round() + app.length);
+    final data = localizedRoastData[widget.lang]!;
+    final levels = data['levels'] as List;
+    int lvlIdx = levels.indexOf(widget.level);
+    if (lvlIdx == -1) lvlIdx = 1;
 
-    final roastText = (roasts[rng.nextInt(roasts.length)] as String)
-        .replaceAll('{h}', hours.toStringAsFixed(1))
-        .replaceAll('{app}', app);
+    List roasts = data['roasts'][lvlIdx];
+    String roastText = roasts[widget.seed % roasts.length]
+        .toString()
+        .replaceAll('{app}', widget.app)
+        .replaceAll('{hrs}', widget.hours.toStringAsFixed(1));
 
-    final wastedText = (wasted[rng.nextInt(wasted.length)] as String)
-        .replaceAll('{pages}', (hours * 35).round().toString())
-        .replaceAll('{words}', (hours * 15).round().toString())
-        .replaceAll('{km}', (hours * 4.5).toStringAsFixed(1));
+    int pages = (widget.hours * 32).round();
+    double km = double.parse((widget.hours * 4.5).toStringAsFixed(1));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Screenshot(
-          controller: _controller,
+          controller: _screenshotController,
           child: Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFF2A1215), Color(0xFF14141D)]),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: Colors.deepOrangeAccent, width: 1.5),
+              gradient: const LinearGradient(
+                colors: [Color(0xFF1F1218), Color(0xFF12121A)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.deepOrangeAccent.withOpacity(0.5), width: 1.5),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${hours.toStringAsFixed(1)} ${data['hrs']} • $app',
-                    style: const TextStyle(color: Colors.deepOrangeAccent, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 12),
-                Text(roastText, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.redAccent.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        '${widget.level.toUpperCase()} 🔥',
+                        style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 12),
+                      ),
+                    ),
+                    Text(
+                      '${widget.hours.toStringAsFixed(1)} ${data['hrs']} • ${widget.app}',
+                      style: const TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  '"$roastText"',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, height: 1.4, color: Colors.white),
+                ),
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.35),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(data['wastedTitle'], style: const TextStyle(color: Colors.orangeAccent, fontSize: 12, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 6),
+                      Text('📖 $pages ${data['pages']}', style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                      Text('🏃 $km ${data['walk']}', style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 14),
-                Text(data['wastedTitle'], style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold, fontSize: 13)),
-                Text(wastedText, style: const TextStyle(color: Colors.grey, fontSize: 13)),
-                const SizedBox(height: 12),
                 const Align(
                   alignment: Alignment.centerRight,
-                  child: Text('Get roasted on ScreenRoast App 🔥', style: TextStyle(color: Colors.grey, fontSize: 11)),
+                  child: Text('ScreenRoast App 🔥', style: TextStyle(color: Colors.white38, fontSize: 11)),
                 ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         OutlinedButton.icon(
-          onPressed: _share,
-          icon: const Icon(Icons.share, color: Colors.white),
-          label: Text(data['shareBtn'], style: const TextStyle(color: Colors.white)),
-          style: OutlinedButton.styleFrom(side: const BorderSide(color: Colors.deepOrangeAccent)),
+          onPressed: _sharing ? null : () => _shareCard(roastText),
+          icon: const Icon(Icons.share_rounded, color: Colors.deepOrangeAccent),
+          style: OutlinedButton.styleFrom(
+            side: const BorderSide(color: Colors.deepOrangeAccent),
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+          label: Text(
+            _sharing ? 'Preparing Image...' : data['shareBtn'],
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
+          ),
         ),
       ],
     );
