@@ -5,6 +5,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'roast_data.dart';
 import 'roast_card.dart';
+import 'neural_voice.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -197,6 +198,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _tabIndex = 0;
   late String lang;
   bool voiceEnabled = true;
+  String voiceStyle = 'kid';
   BannerAd? _bannerAd;
   bool _isAdLoaded = false;
   final FlutterTts _tts = FlutterTts();
@@ -250,33 +252,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     } catch (_) {}
   }
 
-    Future<void> _speakText(String target, String app, double hours, String level, int seed) async {
+      Future<void> _speakText(String target, String app, double hours, String level, int seed) async {
     if (!voiceEnabled) return;
     try {
       await _tts.stop();
-      Map<String, String> ttsLangs = {
-        'en': 'en-US',
-        'si': 'si-LK',
-        'es': 'es-ES',
-        'pt': 'pt-BR',
-        'hi': 'hi-IN',
-        'fr': 'fr-FR',
-        'ar': 'ar-SA',
-      };
-      String chosenLocale = ttsLangs[lang] ?? 'en-US';
-      var isAvailable = await _tts.isLanguageAvailable(chosenLocale);
-      if (isAvailable == true || isAvailable == 1) {
-        await _tts.setLanguage(chosenLocale);
-        await _selectBestVoice(chosenLocale);
-      } else {
-        await _tts.setLanguage('en-US');
-        await _selectBestVoice('en-US');
-      }
-
-      await _tts.setPitch(1.06);
-      await _tts.setSpeechRate(0.46);
-      await _tts.setVolume(1.0);
-
       final data = localizedRoastData[lang]!;
       final levels = data['levels'] as List;
       String activeLevel = levels.contains(level) ? level : levels[1];
@@ -287,12 +266,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           .toString()
           .replaceAll('{app}', app)
           .replaceAll('{hrs}', hrsStr)
-          .replaceAll('{h}', hrsStr)
-          .replaceAll(RegExp(r'[^\w\s\u0D80-\u0DFF\u0900-\u097F\u0600-\u06FF.,!?-]'), '');
+          .replaceAll('{h}', hrsStr);
 
-      await _tts.speak('$target... $roastLine');
+      await NeuralVoiceService.speak('$target... $roastLine', lang, voiceStyle);
     } catch (_) {}
   }
+
 
 
   @override
@@ -326,6 +305,21 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               if (!voiceEnabled) _tts.stop();
             },
           ),
+                    PopupMenuButton<String>(
+            initialValue: voiceStyle,
+            color: const Color(0xFF1C1C26),
+            icon: Text(
+              voiceStyle == 'kid' ? '👧' : (voiceStyle == 'bro' ? '🎙️' : '😏'),
+              style: const TextStyle(fontSize: 18),
+            ),
+            onSelected: (val) => setState(() => voiceStyle = val),
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: 'kid', child: Text('👧 Cute Kid AI')),
+              PopupMenuItem(value: 'girl', child: Text('😏 Sarcastic AI')),
+              PopupMenuItem(value: 'bro', child: Text('🎙️ Podcast Bro AI')),
+            ],
+          ),
+
           DropdownButton<String>(
             value: lang,
             underline: const SizedBox(),
