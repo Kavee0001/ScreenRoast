@@ -34,15 +34,26 @@ class _RoastResultCardState extends State<RoastResultCard> {
   final ScreenshotController _screenshotController = ScreenshotController();
   bool _sharing = false;
 
-  Map<String, dynamic> _getRankInfo(double hrs) {
+  Map<String, dynamic> _getRankInfo(double hrs, String lang) {
+    final Map<String, List<String>> localizedRanks = {
+      'en': ['🌱 TOUCHING GRASS LEGEND', '📱 CASUAL SCROLLER', '🧟 CERTIFIED SCREEN ZOMBIE', '💀 FINAL BOSS OF BRAINROT'],
+      'si': ['🌱 සුපිරි ජීවිතයක් ගෙවන කෙනෙක්', '📱 සාමාන්‍ය ෆෝන් පාවිච්චියක්', '🧟 සහතික ලත් ෆෝන් සොම්බියෙක්', '💀 මොළේ කුණු වෙච්ච අවසන් බොස්'],
+      'es': ['🌱 LEYENDA TOCANDO PASTO', '📱 SCROLLER CASUAL', '🧟 ZOMBI DE PANTALLA CERTIFICADO', '💀 JEFE FINAL DEL BRAINROT'],
+      'pt': ['🌱 LENDA TOCANDO GRAMA', '📱 SCROLLER CASUAL', '🧟 ZUMBI DE TELA CERTIFICADO', '💀 CHEFE FINAL DO BRAINROT'],
+      'hi': ['🌱 असली ज़िंदगी जीने वाला लीजेंड', '📱 नॉर्मल स्क्रोलर', '🧟 पक्का स्क्रीन ज़ॉम्बी', '💀 ब्रेनरॉट का फाइनल बॉस'],
+      'fr': ['🌱 LÉGENDE QUI TOUCHE L\'HERBE', '📱 SCROLLEUR OCCASIONNEL', '🧟 ZOMBIE D\'ÉCRAN CERTIFIÉ', '💀 BOSS FINAL DU BRAINROT'],
+      'ar': ['🌱 أسطورة الحياة الواقعية', '📱 متصفح عادي', '🧟 زومبي الشاشة المعتمد', '💀 الزعيم الأخير لإدمان الشاشة'],
+    };
+
+    final titles = localizedRanks[lang] ?? localizedRanks['en']!;
     if (hrs <= 2.5) {
-      return {'title': '🌱 TOUCHING GRASS LEGEND', 'color': const Color(0xFF4ADE80)};
+      return {'title': titles[0], 'color': const Color(0xFF4ADE80)};
     } else if (hrs <= 5.5) {
-      return {'title': '📱 CASUAL SCROLLER', 'color': const Color(0xFF38BDF8)};
+      return {'title': titles[1], 'color': const Color(0xFF38BDF8)};
     } else if (hrs <= 8.5) {
-      return {'title': '🧟 CERTIFIED SCREEN ZOMBIE', 'color': const Color(0xFFFB923C)};
+      return {'title': titles[2], 'color': const Color(0xFFFB923C)};
     } else {
-      return {'title': '💀 FINAL BOSS OF BRAINROT', 'color': const Color(0xFFA78BFA)};
+      return {'title': titles[3], 'color': const Color(0xFFA78BFA)};
     }
   }
 
@@ -79,15 +90,22 @@ class _RoastResultCardState extends State<RoastResultCard> {
 
     final roastsMap = data['roasts'] as Map;
     List roasts = (roastsMap[activeLevel] ?? roastsMap.values.first) as List;
+    String hrsStr = widget.hours.toStringAsFixed(1);
     String roastText = roasts[widget.seed % roasts.length]
         .toString()
         .replaceAll('{app}', widget.app)
-        .replaceAll('{hrs}', widget.hours.toStringAsFixed(1));
+        .replaceAll('{hrs}', hrsStr)
+        .replaceAll('{h}', hrsStr);
 
     int pages = (widget.hours * 32).round();
     double km = double.parse((widget.hours * 4.5).toStringAsFixed(1));
-    final rank = _getRankInfo(widget.hours);
+    final rank = _getRankInfo(widget.hours, widget.lang);
     final accentColor = widget.isFriendMode ? const Color(0xFF38BDF8) : Colors.deepOrangeAccent;
+
+    String pagesLabel = (data['pagesText'] ?? data['pages'] ?? 'pages read').toString().replaceAll('{n}', '$pages');
+    String walkLabel = (data['walkText'] ?? data['walk'] ?? 'km walked').toString().replaceAll('{n}', '$km');
+    String displayPages = pagesLabel.contains('$pages') ? '📖 $pagesLabel' : '📖 $pages $pagesLabel';
+    String displayWalk = walkLabel.contains('$km') ? '🏃 $walkLabel' : '🏃 $km $walkLabel';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -125,7 +143,7 @@ class _RoastResultCardState extends State<RoastResultCard> {
                       ),
                     ),
                     Text(
-                      '${widget.hours.toStringAsFixed(1)} ${data['hrs']} • ${widget.app}',
+                      '$hrsStr ${data['hrs']} • ${widget.app}',
                       style: const TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.bold),
                     ),
                   ],
@@ -165,8 +183,8 @@ class _RoastResultCardState extends State<RoastResultCard> {
                     children: [
                       Text(data['wastedTitle'], style: const TextStyle(color: Colors.orangeAccent, fontSize: 12, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 6),
-                      Text('📖 $pages ${data['pages']}', style: const TextStyle(color: Colors.white70, fontSize: 13)),
-                      Text('🏃 $km ${data['walk']}', style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                      Text(displayPages, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                      Text(displayWalk, style: const TextStyle(color: Colors.white70, fontSize: 13)),
                     ],
                   ),
                 ),
