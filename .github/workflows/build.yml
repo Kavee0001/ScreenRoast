@@ -18,11 +18,18 @@ jobs:
           channel: 'stable'
       - name: Initialize Android project files
         run: flutter create . --platforms=android --project-name=screen_roast --org=com.kavee.screenroast
-      - name: Configure App Name, Permissions, and AdMob ID
+      - name: Configure Manifest Safely with Python
         run: |
-          sed -i 's/android:label="screen_roast"/android:label="ScreenRoast"/g' android/app/src/main/AndroidManifest.xml
-          sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <uses-permission android:name="com.google.android.gms.permission.AD_ID"\/>\n    <application/g' android/app/src/main/AndroidManifest.xml
-          sed -i 's/<\/application>/    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-1646581407966796~5916824311"\/>\n    <\/application>/g' android/app/src/main/AndroidManifest.xml
+          python3 -c '
+          path = "android/app/src/main/AndroidManifest.xml"
+          with open(path, "r") as f:
+              text = f.read()
+          text = text.replace("android:label=\"screen_roast\"", "android:label=\"ScreenRoast\"")
+          text = text.replace("<application", "<uses-permission android:name=\"android.permission.INTERNET\"/>\n    <uses-permission android:name=\"com.google.android.gms.permission.AD_ID\"/>\n    <application", 1)
+          text = text.replace("</application>", "    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"ca-app-pub-1646581407966796~5916824311\"/>\n    </application>")
+          with open(path, "w") as f:
+              f.write(text)
+          '
       - name: Get dependencies
         run: flutter pub get
       - name: Build Working APK
