@@ -262,10 +262,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
       final data = localizedRoastData[lang]!;
       final levels = data['levels'] as List;
-      int lvlIdx = levels.indexOf(level);
-      if (lvlIdx == -1) lvlIdx = 1;
-      List roasts = data['roasts'][lvlIdx];
+      String activeLevel = levels.contains(level) ? level : levels[1];
+      final roastsMap = data['roasts'] as Map;
+      List roasts = (roastsMap[activeLevel] ?? roastsMap.values.first) as List;
       String roastLine = roasts[seed % roasts.length].toString().replaceAll('{app}', app).replaceAll('{hrs}', hours.toStringAsFixed(1));
+      
 
       await _tts.speak('$target! $roastLine');
     } catch (e) {
