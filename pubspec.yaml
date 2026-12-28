@@ -9,11 +9,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  share_plus: ^10.0.0
-  screenshot: ^3.0.0
-  path_provider: ^2.1.3
-  google_fonts: ^6.2.1
-  google_mobile_ads: ^5.1.0
+  share_plus: any
+  screenshot: any
+  path_provider: any
+  google_fonts: any
+  google_mobile_ads: any
 
 dev_dependencies:
   flutter_test:
