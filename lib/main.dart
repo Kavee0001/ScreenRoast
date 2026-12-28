@@ -163,6 +163,8 @@ class _HomeScreenState extends State<HomeScreen> {
   int seed = 0;
   bool voiceEnabled = true;
   bool isRealDataSynced = false;
+  bool isFriendMode = false;
+  final TextEditingController _friendController = TextEditingController();
   BannerAd? _bannerAd;
   bool _isAdLoaded = false;
   final FlutterTts _tts = FlutterTts();
@@ -225,9 +227,14 @@ class _HomeScreenState extends State<HomeScreen> {
           });
         }
       }
-    } catch (_) {
-      // Usage permission not granted yet
+    } catch (_) {}
+  }
+
+  String get _activeTargetName {
+    if (isFriendMode) {
+      return _friendController.text.trim().isEmpty ? 'Bro' : _friendController.text.trim();
     }
+    return widget.username;
   }
 
   Future<void> _speakRoast() async {
@@ -254,13 +261,14 @@ class _HomeScreenState extends State<HomeScreen> {
       List roasts = data['roasts'][lvlIdx];
       String roastLine = roasts[seed % roasts.length].toString().replaceAll('{app}', app).replaceAll('{hrs}', hours.toStringAsFixed(1));
 
-      await _tts.speak('${widget.username}! $roastLine');
+      await _tts.speak('$_activeTargetName! $roastLine');
     } catch (_) {}
   }
 
   @override
   void dispose() {
     _bannerAd?.dispose();
+    _friendController.dispose();
     _tts.stop();
     super.dispose();
   }
@@ -284,6 +292,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
+                  Expanded(
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -318,30 +327,82 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               const SizedBox(height: 12),
-              InkWell(
-                onTap: _syncRealScreenTime,
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: isRealDataSynced ? Colors.green.withOpacity(0.15) : Colors.deepOrangeAccent.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: isRealDataSynced ? Colors.green : Colors.deepOrangeAccent),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(isRealDataSynced ? Icons.check_circle : Icons.phonelink_lock, size: 18, color: isRealDataSynced ? Colors.green : Colors.deepOrangeAccent),
-                      const SizedBox(width: 8),
-                      Text(
-                        isRealDataSynced ? 'Real Phone Screen Time Synced! (Tap to refresh)' : 'Tap to Grant Phone Screen Time Access 📱',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: isRealDataSynced ? Colors.green : Colors.deepOrangeAccent),
+              Row(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => setState(() => isFriendMode = false),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: !isFriendMode ? Colors.deepOrangeAccent : const Color(0xFF16161F),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Text('🔥 Roast Myself', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                       ),
-                    ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => setState(() => isFriendMode = true),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: isFriendMode ? Colors.purpleAccent : const Color(0xFF16161F),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Text('🎯 Roast a Friend', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (isFriendMode)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: TextField(
+                    controller: _friendController,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      labelText: "Friend's Name (e.g. Kasun)",
+                      prefixIcon: const Icon(Icons.person_search_rounded, color: Colors.purpleAccent),
+                      filled: true,
+                      fillColor: const Color(0xFF16161F),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    ),
+                  ),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: InkWell(
+                    onTap: _syncRealScreenTime,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+                      decoration: BoxDecoration(
+                        color: isRealDataSynced ? Colors.green.withOpacity(0.15) : Colors.deepOrangeAccent.withOpacity(0.15),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: isRealDataSynced ? Colors.green : Colors.deepOrangeAccent),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(isRealDataSynced ? Icons.check_circle : Icons.phonelink_lock, size: 18, color: isRealDataSynced ? Colors.green : Colors.deepOrangeAccent),
+                          const SizedBox(width: 8),
+                          Text(
+                            isRealDataSynced ? 'Real Phone Screen Time Synced! (Tap to refresh)' : 'Tap to Grant Phone Screen Time Access 📱',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: isRealDataSynced ? Colors.green : Colors.deepOrangeAccent),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(color: const Color(0xFF16161F), borderRadius: BorderRadius.circular(16)),
@@ -400,13 +461,24 @@ class _HomeScreenState extends State<HomeScreen> {
                 },
                 icon: const Icon(Icons.record_voice_over_rounded, color: Colors.white),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.deepOrangeAccent,
+                  backgroundColor: isFriendMode ? Colors.purpleAccent : Colors.deepOrangeAccent,
                   padding: const EdgeInsets.symmetric(vertical: 15),
                 ),
-                label: Text(data['btnText'], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+                label: Text(
+                  isFriendMode ? 'ROAST ${_activeTargetName.toUpperCase()} 🔥' : data['btnText'],
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.white),
+                ),
               ),
               const SizedBox(height: 20),
-              RoastResultCard(lang: lang, hours: hours, app: app, level: level, seed: seed),
+              RoastResultCard(
+                lang: lang,
+                hours: hours,
+                app: app,
+                level: level,
+                seed: seed,
+                targetName: _activeTargetName,
+                isFriendMode: isFriendMode,
+              ),
             ],
           ),
         ),
