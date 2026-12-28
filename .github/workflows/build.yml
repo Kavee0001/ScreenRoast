@@ -1,4 +1,4 @@
-name: Build ScreenRoast APK
+name: Build ScreenRoast Release
 
 on:
   push:
@@ -14,13 +14,21 @@ jobs:
         with:
           channel: 'stable'
       - name: Initialize Android project files
-        run: flutter create . --platforms=android --project-name=screen_roast
+        run: flutter create . --platforms=android --project-name=screen_roast --org=com.kavee.screenroast
+      - name: Configure App Name and AdMob ID
+        run: |
+          sed -i 's/android:label="screen_roast"/android:label="ScreenRoast"/g' android/app/src/main/AndroidManifest.xml
+          sed -i 's/<\/application>/<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-1646581407966796~5916824311"\/> <\/application>/g' android/app/src/main/AndroidManifest.xml
       - name: Get dependencies
         run: flutter pub get
-      - name: Build APK
-        run: flutter build apk --release
-      - name: Upload APK
+      - name: Build APK and AAB
+        run: |
+          flutter build apk --release
+          flutter build appbundle --release
+      - name: Upload Release Files
         uses: actions/upload-artifact@v4
         with:
-          name: ScreenRoast-App
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: ScreenRoast-Release
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/bundle/release/app-release.aab
