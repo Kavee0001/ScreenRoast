@@ -64,7 +64,7 @@ class _AuthGateState extends State<AuthGate> {
         }),
       );
     }
-    return HomeScreen(
+    return MainNavigationScreen(
       username: _username!,
       initialLang: _selectedLang,
       onLogout: () async {
@@ -183,40 +183,29 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
-class HomeScreen extends StatefulWidget {
+class MainNavigationScreen extends StatefulWidget {
   final String username;
   final String initialLang;
   final VoidCallback onLogout;
-  const HomeScreen({super.key, required this.username, required this.initialLang, required this.onLogout});
+  const MainNavigationScreen({super.key, required this.username, required this.initialLang, required this.onLogout});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<MainNavigationScreen> createState() => _MainNavigationScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _MainNavigationScreenState extends State<MainNavigationScreen> {
+  int _tabIndex = 0;
   late String lang;
-  double hours = 6.5;
-  String app = 'TikTok';
-  String level = 'Savage';
-  int seed = 0;
   bool voiceEnabled = true;
-  bool isRealDataSynced = false;
-  bool isFriendMode = false;
-  final TextEditingController _friendController = TextEditingController();
   BannerAd? _bannerAd;
   bool _isAdLoaded = false;
   final FlutterTts _tts = FlutterTts();
-
-  final List<String> apps = ['TikTok', 'Instagram', 'YouTube', 'Games', 'X'];
 
   @override
   void initState() {
     super.initState();
     lang = widget.initialLang;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _initAds();
-      _syncRealScreenTime();
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _initAds());
   }
 
   Future<void> _initAds() async {
@@ -236,47 +225,7 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (_) {}
   }
 
-  Future<void> _syncRealScreenTime() async {
-    try {
-      DateTime endDate = DateTime.now();
-      DateTime startDate = DateTime(endDate.year, endDate.month, endDate.day);
-      List<AppUsageInfo> infos = await AppUsage().getAppUsage(startDate, endDate);
-      if (infos.isNotEmpty) {
-        double totalSeconds = 0;
-        AppUsageInfo? topApp;
-        for (var info in infos) {
-          if (info.packageName.contains('launcher') || info.packageName.contains('systemui')) continue;
-          totalSeconds += info.usage.inSeconds;
-          if (topApp == null || info.usage.inSeconds > topApp.usage.inSeconds) {
-            topApp = info;
-          }
-        }
-        double totalHours = (totalSeconds / 3600).clamp(0.5, 18.0);
-        String topName = topApp?.appName ?? 'Phone';
-        if (topName.length > 14) topName = topName.substring(0, 14);
-
-        if (mounted) {
-          setState(() {
-            hours = double.parse(totalHours.toStringAsFixed(1));
-            if (!apps.contains(topName)) {
-              apps.insert(0, topName);
-            }
-            app = topName;
-            isRealDataSynced = true;
-          });
-        }
-      }
-    } catch (_) {}
-  }
-
-  String get _activeTargetName {
-    if (isFriendMode) {
-      return _friendController.text.trim().isEmpty ? 'Bro' : _friendController.text.trim();
-    }
-    return widget.username;
-  }
-
-  Future<void> _speakRoast() async {
+  Future<void> _speakText(String target, String app, double hours, String level, int seed) async {
     if (!voiceEnabled) return;
     try {
       await _tts.stop();
@@ -300,14 +249,13 @@ class _HomeScreenState extends State<HomeScreen> {
       List roasts = data['roasts'][lvlIdx];
       String roastLine = roasts[seed % roasts.length].toString().replaceAll('{app}', app).replaceAll('{hrs}', hours.toStringAsFixed(1));
 
-      await _tts.speak('$_activeTargetName! $roastLine');
+      await _tts.speak('$target! $roastLine');
     } catch (_) {}
   }
 
   @override
   void dispose() {
     _bannerAd?.dispose();
-    _friendController.dispose();
     _tts.stop();
     super.dispose();
   }
@@ -315,215 +263,339 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final data = localizedRoastData[lang]!;
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF0D0D12),
+        elevation: 0,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Yo, ${widget.username} 🔥', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+            Text(data['subtitle'], style: const TextStyle(color: Colors.grey, fontSize: 11)),
+          ],
+        ),
+        actions: [
+          IconButton(
+            icon: Icon(voiceEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded, color: voiceEnabled ? Colors.deepOrangeAccent : Colors.grey),
+            onPressed: () {
+              setState(() => voiceEnabled = !voiceEnabled);
+              if (!voiceEnabled) _tts.stop();
+            },
+          ),
+          DropdownButton<String>(
+            value: lang,
+            underline: const SizedBox(),
+            dropdownColor: const Color(0xFF1C1C26),
+            items: appLanguages.entries
+                .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value, style: const TextStyle(fontSize: 13))))
+                .toList(),
+            onChanged: (v) async {
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setString('lang', v!);
+              setState(() => lang = v);
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout_rounded, color: Colors.grey, size: 20),
+            onPressed: widget.onLogout,
+          ),
+        ],
+      ),
+      body: IndexedStack(
+        index: _tabIndex,
+        children: [
+          MyRoastPage(username: widget.username, lang: lang, onSpeak: _speakText),
+          FriendRoastPage(lang: lang, onSpeak: _speakText),
+        ],
+      ),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_isAdLoaded && _bannerAd != null)
+            SizedBox(height: _bannerAd!.size.height.toDouble(), child: AdWidget(ad: _bannerAd!)),
+          BottomNavigationBar(
+            currentIndex: _tabIndex,
+            onTap: (idx) => setState(() => _tabIndex = idx),
+            backgroundColor: const Color(0xFF16161F),
+            selectedItemColor: _tabIndex == 0 ? Colors.deepOrangeAccent : Colors.purpleAccent,
+            unselectedItemColor: Colors.grey,
+            items: const [
+              BottomNavigationBarItem(icon: Icon(Icons.local_fire_department_rounded), label: 'Roast Myself'),
+              BottomNavigationBarItem(icon: Icon(Icons.people_alt_rounded), label: 'Roast a Friend'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class MyRoastPage extends StatefulWidget {
+  final String username;
+  final String lang;
+  final Function(String, String, double, String, int) onSpeak;
+  const MyRoastPage({super.key, required this.username, required this.lang, required this.onSpeak});
+
+  @override
+  State<MyRoastPage> createState() => _MyRoastPageState();
+}
+
+class _MyRoastPageState extends State<MyRoastPage> {
+  double hours = 6.5;
+  String app = 'TikTok';
+  String level = 'Savage';
+  int seed = 0;
+  bool isRealDataSynced = false;
+  final List<String> apps = ['TikTok', 'Instagram', 'YouTube', 'Games', 'X'];
+
+  @override
+  void initState() {
+    super.initState();
+    _syncRealScreenTime();
+  }
+
+  Future<void> _syncRealScreenTime() async {
+    try {
+      DateTime endDate = DateTime.now();
+      DateTime startDate = DateTime(endDate.year, endDate.month, endDate.day);
+      List<AppUsageInfo> infos = await AppUsage().getAppUsage(startDate, endDate);
+      if (infos.isNotEmpty) {
+        double totalSeconds = 0;
+        AppUsageInfo? topApp;
+        for (var info in infos) {
+          if (info.packageName.contains('launcher') || info.packageName.contains('systemui')) continue;
+          totalSeconds += info.usage.inSeconds;
+          if (topApp == null || info.usage.inSeconds > topApp.usage.inSeconds) topApp = info;
+        }
+        double totalHours = (totalSeconds / 3600).clamp(0.5, 18.0);
+        String topName = topApp?.appName ?? 'Phone';
+        if (topName.length > 14) topName = topName.substring(0, 14);
+        if (mounted) {
+          setState(() {
+            hours = double.parse(totalHours.toStringAsFixed(1));
+            if (!apps.contains(topName)) apps.insert(0, topName);
+            app = topName;
+            isRealDataSynced = true;
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = localizedRoastData[widget.lang]!;
     final levels = data['levels'] as List;
     if (!levels.contains(level)) level = levels[1];
 
-    return Scaffold(
-      bottomNavigationBar: _isAdLoaded && _bannerAd != null
-          ? SizedBox(height: _bannerAd!.size.height.toDouble(), child: AdWidget(ad: _bannerAd!))
-          : null,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Yo, ${widget.username} 🔥', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis),
-                        Text(data['subtitle'], style: const TextStyle(color: Colors.grey, fontSize: 12)),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: Icon(voiceEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded, color: voiceEnabled ? Colors.deepOrangeAccent : Colors.grey),
-                    onPressed: () {
-                      setState(() => voiceEnabled = !voiceEnabled);
-                      if (!voiceEnabled) _tts.stop();
-                    },
-                  ),
-                  DropdownButton<String>(
-                    value: lang,
-                    dropdownColor: const Color(0xFF1C1C26),
-                    items: appLanguages.entries
-                        .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
-                        .toList(),
-                    onChanged: (v) async {
-                      final prefs = await SharedPreferences.getInstance();
-                      await prefs.setString('lang', v!);
-                      setState(() {
-                        lang = v;
-                        level = (localizedRoastData[lang]!['levels'] as List)[1];
-                      });
-                    },
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.logout_rounded, color: Colors.grey, size: 20),
-                    onPressed: widget.onLogout,
-                  ),
-                ],
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: _syncRealScreenTime,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+              decoration: BoxDecoration(
+                color: isRealDataSynced ? Colors.green.withOpacity(0.15) : Colors.deepOrangeAccent.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: isRealDataSynced ? Colors.green : Colors.deepOrangeAccent),
               ),
-              const SizedBox(height: 12),
-              Row(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => setState(() => isFriendMode = false),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: BoxDecoration(
-                          color: !isFriendMode ? Colors.deepOrangeAccent : const Color(0xFF16161F),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        alignment: Alignment.center,
-                        child: const Text('🔥 Roast Myself', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                      ),
-                    ),
-                  ),
+                  Icon(isRealDataSynced ? Icons.check_circle : Icons.phonelink_lock, size: 18, color: isRealDataSynced ? Colors.green : Colors.deepOrangeAccent),
                   const SizedBox(width: 8),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => setState(() => isFriendMode = true),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: BoxDecoration(
-                          color: isFriendMode ? Colors.purpleAccent : const Color(0xFF16161F),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        alignment: Alignment.center,
-                        child: const Text('🎯 Roast a Friend', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                      ),
-                    ),
+                  Text(
+                    isRealDataSynced ? 'Real Phone Screen Time Synced! (Tap to refresh)' : 'Tap to Grant Phone Screen Time Access 📱',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: isRealDataSynced ? Colors.green : Colors.deepOrangeAccent),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              if (isFriendMode)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: TextField(
-                    controller: _friendController,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      labelText: "Friend's Name (e.g. Kasun)",
-                      prefixIcon: const Icon(Icons.person_search_rounded, color: Colors.purpleAccent),
-                      filled: true,
-                      fillColor: const Color(0xFF16161F),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                    ),
-                  ),
-                )
-              else
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: InkWell(
-                    onTap: _syncRealScreenTime,
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
-                      decoration: BoxDecoration(
-                        color: isRealDataSynced ? Colors.green.withOpacity(0.15) : Colors.deepOrangeAccent.withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: isRealDataSynced ? Colors.green : Colors.deepOrangeAccent),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(isRealDataSynced ? Icons.check_circle : Icons.phonelink_lock, size: 18, color: isRealDataSynced ? Colors.green : Colors.deepOrangeAccent),
-                          const SizedBox(width: 8),
-                          Text(
-                            isRealDataSynced ? 'Real Phone Screen Time Synced! (Tap to refresh)' : 'Tap to Grant Phone Screen Time Access 📱',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: isRealDataSynced ? Colors.green : Colors.deepOrangeAccent),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: const Color(0xFF16161F), borderRadius: BorderRadius.circular(16)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('${data['hoursLabel']} ${hours.toStringAsFixed(1)} ${data['hrs']}',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.deepOrangeAccent)),
-                    Slider(
-                      value: hours,
-                      min: 0.5,
-                      max: 18,
-                      divisions: 35,
-                      activeColor: Colors.deepOrangeAccent,
-                      onChanged: (v) => setState(() => hours = v),
-                    ),
-                    Text(data['appLabel']),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      children: apps.map((a) => ChoiceChip(
-                        label: Text(a),
-                        selected: app == a,
-                        selectedColor: Colors.deepOrangeAccent,
-                        onSelected: (_) => setState(() => app = a),
-                      )).toList(),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(data['levelLabel']),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: levels.map((l) => Expanded(
-                        child: GestureDetector(
-                          onTap: () => setState(() => level = l),
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 4),
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            decoration: BoxDecoration(
-                              color: level == l ? Colors.redAccent : const Color(0xFF222230),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(l, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                          ),
-                        ),
-                      )).toList(),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton.icon(
-                onPressed: () {
-                  setState(() => seed++);
-                  _speakRoast();
-                },
-                icon: const Icon(Icons.record_voice_over_rounded, color: Colors.white),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: isFriendMode ? Colors.purpleAccent : Colors.deepOrangeAccent,
-                  padding: const EdgeInsets.symmetric(vertical: 15),
-                ),
-                label: Text(
-                  isFriendMode ? 'ROAST ${_activeTargetName.toUpperCase()} 🔥' : data['btnText'],
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.white),
-                ),
-              ),
-              const SizedBox(height: 20),
-              RoastResultCard(
-                lang: lang,
-                hours: hours,
-                app: app,
-                level: level,
-                seed: seed,
-                targetName: _activeTargetName,
-                isFriendMode: isFriendMode,
-              ),
-            ],
+            ),
           ),
-        ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: const Color(0xFF16161F), borderRadius: BorderRadius.circular(16)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${data['hoursLabel']} ${hours.toStringAsFixed(1)} ${data['hrs']}',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.deepOrangeAccent)),
+                Slider(value: hours, min: 0.5, max: 18, divisions: 35, activeColor: Colors.deepOrangeAccent, onChanged: (v) => setState(() => hours = v)),
+                Text(data['appLabel']),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: apps.map((a) => ChoiceChip(
+                    label: Text(a),
+                    selected: app == a,
+                    selectedColor: Colors.deepOrangeAccent,
+                    onSelected: (_) => setState(() => app = a),
+                  )).toList(),
+                ),
+                const SizedBox(height: 14),
+                Text(data['levelLabel']),
+                const SizedBox(height: 8),
+                Row(
+                  children: levels.map((l) => Expanded(
+                    child: GestureDetector(
+                      onTap: () => setState(() => level = l),
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(color: level == l ? Colors.redAccent : const Color(0xFF222230), borderRadius: BorderRadius.circular(10)),
+                        alignment: Alignment.center,
+                        child: Text(l, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  )).toList(),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: () {
+              setState(() => seed++);
+              widget.onSpeak(widget.username, app, hours, level, seed);
+            },
+            icon: const Icon(Icons.record_voice_over_rounded, color: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.deepOrangeAccent, padding: const EdgeInsets.symmetric(vertical: 15)),
+            label: Text(data['btnText'], style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.white)),
+          ),
+          const SizedBox(height: 20),
+          RoastResultCard(lang: widget.lang, hours: hours, app: app, level: level, seed: seed, targetName: widget.username, isFriendMode: false),
+        ],
+      ),
+    );
+  }
+}
+
+class FriendRoastPage extends StatefulWidget {
+  final String lang;
+  final Function(String, String, double, String, int) onSpeak;
+  const FriendRoastPage({super.key, required this.lang, required this.onSpeak});
+
+  @override
+  State<FriendRoastPage> createState() => _FriendRoastPageState();
+}
+
+class _FriendRoastPageState extends State<FriendRoastPage> {
+  final TextEditingController _friendController = TextEditingController();
+  double hours = 8.5;
+  String app = 'TikTok';
+  String level = 'Savage';
+  int seed = 0;
+  final List<String> apps = ['TikTok', 'Instagram', 'YouTube', 'Games', 'X'];
+
+  String get _friendName => _friendController.text.trim().isEmpty ? 'Bro' : _friendController.text.trim();
+
+  @override
+  void dispose() {
+    _friendController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = localizedRoastData[widget.lang]!;
+    final levels = data['levels'] as List;
+    if (!levels.contains(level)) level = levels[1];
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.purpleAccent.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.purpleAccent.withOpacity(0.5)),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.sports_mma_rounded, color: Colors.purpleAccent),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text('Friend Roast Battle 🎯 — Enter your friend\'s name & send them a brutal roast card!',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _friendController,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: "Friend's Name (e.g. Kasun)",
+              prefixIcon: const Icon(Icons.person_search_rounded, color: Colors.purpleAccent),
+              filled: true,
+              fillColor: const Color(0xFF16161F),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: const Color(0xFF16161F), borderRadius: BorderRadius.circular(16)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${data['hoursLabel']} ${hours.toStringAsFixed(1)} ${data['hrs']}',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.purpleAccent)),
+                Slider(value: hours, min: 0.5, max: 18, divisions: 35, activeColor: Colors.purpleAccent, onChanged: (v) => setState(() => hours = v)),
+                Text(data['appLabel']),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: apps.map((a) => ChoiceChip(
+                    label: Text(a),
+                    selected: app == a,
+                    selectedColor: Colors.purpleAccent,
+                    onSelected: (_) => setState(() => app = a),
+                  )).toList(),
+                ),
+                const SizedBox(height: 14),
+                Text(data['levelLabel']),
+                const SizedBox(height: 8),
+                Row(
+                  children: levels.map((l) => Expanded(
+                    child: GestureDetector(
+                      onTap: () => setState(() => level = l),
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(color: level == l ? Colors.purpleAccent : const Color(0xFF222230), borderRadius: BorderRadius.circular(10)),
+                        alignment: Alignment.center,
+                        child: Text(l, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  )).toList(),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: () {
+              setState(() => seed++);
+              widget.onSpeak(_friendName, app, hours, level, seed);
+            },
+            icon: const Icon(Icons.record_voice_over_rounded, color: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.purpleAccent, padding: const EdgeInsets.symmetric(vertical: 15)),
+            label: Text('ROAST ${_friendName.toUpperCase()} 🔥', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.white)),
+          ),
+          const SizedBox(height: 20),
+          RoastResultCard(lang: widget.lang, hours: hours, app: app, level: level, seed: seed, targetName: _friendName, isFriendMode: true),
+        ],
       ),
     );
   }
