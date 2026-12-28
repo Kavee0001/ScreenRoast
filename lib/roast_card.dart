@@ -12,6 +12,8 @@ class RoastResultCard extends StatefulWidget {
   final String app;
   final String level;
   final int seed;
+  final String targetName;
+  final bool isFriendMode;
 
   const RoastResultCard({
     super.key,
@@ -20,6 +22,8 @@ class RoastResultCard extends StatefulWidget {
     required this.app,
     required this.level,
     required this.seed,
+    required this.targetName,
+    required this.isFriendMode,
   });
 
   @override
@@ -29,6 +33,18 @@ class RoastResultCard extends StatefulWidget {
 class _RoastResultCardState extends State<RoastResultCard> {
   final ScreenshotController _screenshotController = ScreenshotController();
   bool _sharing = false;
+
+  Map<String, dynamic> _getRankInfo(double hrs) {
+    if (hrs <= 2.5) {
+      return {'title': '🌱 TOUCHING GRASS LEGEND', 'color': Colors.greenAccent};
+    } else if (hrs <= 5.5) {
+      return {'title': '📱 CASUAL SCROLLER', 'color': Colors.lightBlueAccent};
+    } else if (hrs <= 8.5) {
+      return {'title': '🧟 CERTIFIED SCREEN ZOMBIE', 'color': Colors.orangeAccent};
+    } else {
+      return {'title': '💀 FINAL BOSS OF BRAINROT', 'color': Colors.purpleAccent};
+    }
+  }
 
   Future<void> _shareCard(String roastText) async {
     if (_sharing) return;
@@ -42,7 +58,7 @@ class _RoastResultCardState extends State<RoastResultCard> {
         await SharePlus.instance.share(
           ShareParams(
             files: [XFile(file.path)],
-            text: '$roastText 🔥 #ScreenRoast',
+            text: '${widget.targetName}, $roastText 🔥 #ScreenRoast',
           ),
         );
       }
@@ -72,6 +88,7 @@ class _RoastResultCardState extends State<RoastResultCard> {
 
     int pages = (widget.hours * 32).round();
     double km = double.parse((widget.hours * 4.5).toStringAsFixed(1));
+    final rank = _getRankInfo(widget.hours);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -103,7 +120,7 @@ class _RoastResultCardState extends State<RoastResultCard> {
                       ),
                       child: Text(
                         '${widget.level.toUpperCase()} 🔥',
-                        style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 12),
+                        style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 11),
                       ),
                     ),
                     Text(
@@ -112,10 +129,28 @@ class _RoastResultCardState extends State<RoastResultCard> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: (rank['color'] as Color).withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: (rank['color'] as Color).withOpacity(0.6)),
+                  ),
+                  child: Text(
+                    rank['title'],
+                    style: TextStyle(color: rank['color'], fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 0.5),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  '${widget.targetName},',
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.deepOrangeAccent),
+                ),
+                const SizedBox(height: 4),
                 Text(
                   '"$roastText"',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, height: 1.4, color: Colors.white),
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, height: 1.4, color: Colors.white),
                 ),
                 const SizedBox(height: 18),
                 Container(
@@ -135,9 +170,15 @@ class _RoastResultCardState extends State<RoastResultCard> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                const Align(
-                  alignment: Alignment.centerRight,
-                  child: Text('ScreenRoast App 🔥', style: TextStyle(color: Colors.white38, fontSize: 11)),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      widget.isFriendMode ? '🎯 Friend Roast Battle' : '📱 Official Roast',
+                      style: const TextStyle(color: Colors.white38, fontSize: 11),
+                    ),
+                    const Text('ScreenRoast App 🔥', style: TextStyle(color: Colors.white38, fontSize: 11)),
+                  ],
                 ),
               ],
             ),
@@ -153,7 +194,7 @@ class _RoastResultCardState extends State<RoastResultCard> {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
           label: Text(
-            _sharing ? 'Preparing Image...' : data['shareBtn'],
+            _sharing ? 'Preparing Image...' : (widget.isFriendMode ? 'Send Roast to ${widget.targetName} 🚀' : data['shareBtn']),
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
           ),
         ),
