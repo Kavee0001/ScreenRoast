@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'roast_data.dart';
 import 'roast_card.dart';
 
-void main() => runApp(const ScreenRoastApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await MobileAds.instance.initialize();
+  runApp(const ScreenRoastApp());
+}
 
 class ScreenRoastApp extends StatelessWidget {
   const ScreenRoastApp({super.key});
@@ -35,8 +40,34 @@ class _HomeScreenState extends State<HomeScreen> {
   String app = 'TikTok';
   String level = 'Savage';
   int seed = 0;
+  BannerAd? _bannerAd;
+  bool _isAdLoaded = false;
 
   final List<String> apps = ['TikTok', 'Instagram', 'YouTube', 'Games', 'X'];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBannerAd();
+  }
+
+  void _loadBannerAd() {
+    _bannerAd = BannerAd(
+      adUnitId: 'ca-app-pub-1646581407966796/6463619223',
+      size: AdSize.banner,
+      request: const AdRequest(),
+      listener: BannerAdListener(
+        onAdLoaded: (_) => setState(() => _isAdLoaded = true),
+        onAdFailedToLoad: (ad, error) => ad.dispose(),
+      ),
+    )..load();
+  }
+
+  @override
+  void dispose() {
+    _bannerAd?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +76,9 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!levels.contains(level)) level = levels[1];
 
     return Scaffold(
+      bottomNavigationBar: _isAdLoaded && _bannerAd != null
+          ? SizedBox(height: _bannerAd!.size.height.toDouble(), child: AdWidget(ad: _bannerAd!))
+          : null,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
