@@ -75,10 +75,10 @@ class _RoastResultCardState extends State<RoastResultCard> {
   Widget build(BuildContext context) {
     final data = localizedRoastData[widget.lang]!;
     final levels = data['levels'] as List;
-    int lvlIdx = levels.indexOf(widget.level);
-    if (lvlIdx == -1) lvlIdx = 1;
+    String activeLevel = levels.contains(widget.level) ? widget.level : levels[1];
 
-    List roasts = data['roasts'][lvlIdx];
+    final roastsMap = data['roasts'] as Map;
+    List roasts = (roastsMap[activeLevel] ?? roastsMap.values.first) as List;
     String roastText = roasts[widget.seed % roasts.length]
         .toString()
         .replaceAll('{app}', widget.app)
@@ -120,7 +120,7 @@ class _RoastResultCardState extends State<RoastResultCard> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        '${widget.level.toUpperCase()} 🔥',
+                        '${activeLevel.toUpperCase()} 🔥',
                         style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 11),
                       ),
                     ),
