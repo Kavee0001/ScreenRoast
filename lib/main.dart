@@ -34,6 +34,7 @@ class AuthGate extends StatefulWidget {
 
 class _AuthGateState extends State<AuthGate> {
   String? _username;
+  String _selectedLang = 'en';
   bool _loading = true;
 
   @override
@@ -46,6 +47,7 @@ class _AuthGateState extends State<AuthGate> {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
       _username = prefs.getString('username');
+      _selectedLang = prefs.getString('lang') ?? 'en';
       _loading = false;
     });
   }
@@ -54,19 +56,30 @@ class _AuthGateState extends State<AuthGate> {
   Widget build(BuildContext context) {
     if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator(color: Colors.deepOrangeAccent)));
     if (_username == null || _username!.isEmpty) {
-      return LoginScreen(onLogin: (name) => setState(() => _username = name));
+      return LoginScreen(
+        initialLang: _selectedLang,
+        onLogin: (name, chosenLang) => setState(() {
+          _username = name;
+          _selectedLang = chosenLang;
+        }),
+      );
     }
-    return HomeScreen(username: _username!, onLogout: () async {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('username');
-      setState(() => _username = null);
-    });
+    return HomeScreen(
+      username: _username!,
+      initialLang: _selectedLang,
+      onLogout: () async {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove('username');
+        setState(() => _username = null);
+      },
+    );
   }
 }
 
 class LoginScreen extends StatefulWidget {
-  final Function(String) onLogin;
-  const LoginScreen({super.key, required this.onLogin});
+  final String initialLang;
+  final Function(String, String) onLogin;
+  const LoginScreen({super.key, required this.initialLang, required this.onLogin});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -75,12 +88,20 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
+  late String _lang;
+
+  @override
+  void initState() {
+    super.initState();
+    _lang = widget.initialLang;
+  }
 
   Future<void> _submit(String name) async {
     final cleanName = name.trim().isEmpty ? 'Bestie' : name.trim();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('username', cleanName);
-    widget.onLogin(cleanName);
+    await prefs.setString('lang', _lang);
+    widget.onLogin(cleanName, _lang);
   }
 
   @override
@@ -94,12 +115,29 @@ class _LoginScreenState extends State<LoginScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Icon(Icons.local_fire_department_rounded, size: 80, color: Colors.deepOrangeAccent),
-                const SizedBox(height: 12),
+                const Icon(Icons.local_fire_department_rounded, size: 75, color: Colors.deepOrangeAccent),
+                const SizedBox(height: 10),
                 const Text('ScreenRoast', textAlign: TextAlign.center, style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
-                const Text('Sign in so we know who to roast personally 🔥', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey, fontSize: 14)),
-                const SizedBox(height: 32),
+                const SizedBox(height: 6),
+                const Text('Choose your language & enter the Roast Zone 🔥', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey, fontSize: 13)),
+                const SizedBox(height: 24),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                  decoration: BoxDecoration(color: const Color(0xFF16161F), borderRadius: BorderRadius.circular(14)),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: _lang,
+                      isExpanded: true,
+                      dropdownColor: const Color(0xFF1C1C26),
+                      icon: const Icon(Icons.language_rounded, color: Colors.deepOrangeAccent),
+                      items: appLanguages.entries
+                          .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value, style: const TextStyle(fontWeight: FontWeight.bold))))
+                          .toList(),
+                      onChanged: (v) => setState(() => _lang = v!),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
                 TextField(
                   controller: _nameController,
                   decoration: InputDecoration(
@@ -132,7 +170,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   child: const Text('Enter the Roast Zone 🔥', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 TextButton(
                   onPressed: () => _submit('Legend'),
                   child: const Text('Skip & Continue as Guest', style: TextStyle(color: Colors.grey)),
@@ -145,18 +183,18 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
-
 class HomeScreen extends StatefulWidget {
   final String username;
+  final String initialLang;
   final VoidCallback onLogout;
-  const HomeScreen({super.key, required this.username, required this.onLogout});
+  const HomeScreen({super.key, required this.username, required this.initialLang, required this.onLogout});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  String lang = 'en';
+  late String lang;
   double hours = 6.5;
   String app = 'TikTok';
   String level = 'Savage';
@@ -174,6 +212,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    lang = widget.initialLang;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initAds();
       _syncRealScreenTime();
@@ -293,7 +332,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Expanded(
-                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -315,10 +353,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     items: appLanguages.entries
                         .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
                         .toList(),
-                    onChanged: (v) => setState(() {
-                      lang = v!;
-                      level = (localizedRoastData[lang]!['levels'] as List)[1];
-                    }),
+                    onChanged: (v) async {
+                      final prefs = await SharedPreferences.getInstance();
+                      await prefs.setString('lang', v!);
+                      setState(() {
+                        lang = v;
+                        level = (localizedRoastData[lang]!['levels'] as List)[1];
+                      });
+                    },
                   ),
                   IconButton(
                     icon: const Icon(Icons.logout_rounded, color: Colors.grey, size: 20),
