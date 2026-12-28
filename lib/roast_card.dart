@@ -36,13 +36,13 @@ class _RoastResultCardState extends State<RoastResultCard> {
 
   Map<String, dynamic> _getRankInfo(double hrs) {
     if (hrs <= 2.5) {
-      return {'title': '🌱 TOUCHING GRASS LEGEND', 'color': Colors.greenAccent};
+      return {'title': '🌱 TOUCHING GRASS LEGEND', 'color': const Color(0xFF4ADE80)};
     } else if (hrs <= 5.5) {
-      return {'title': '📱 CASUAL SCROLLER', 'color': Colors.lightBlueAccent};
+      return {'title': '📱 CASUAL SCROLLER', 'color': const Color(0xFF38BDF8)};
     } else if (hrs <= 8.5) {
-      return {'title': '🧟 CERTIFIED SCREEN ZOMBIE', 'color': Colors.orangeAccent};
+      return {'title': '🧟 CERTIFIED SCREEN ZOMBIE', 'color': const Color(0xFFFB923C)};
     } else {
-      return {'title': '💀 FINAL BOSS OF BRAINROT', 'color': Colors.purpleAccent};
+      return {'title': '💀 FINAL BOSS OF BRAINROT', 'color': const Color(0xFFA78BFA)};
     }
   }
 
@@ -64,9 +64,7 @@ class _RoastResultCardState extends State<RoastResultCard> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Share error: $e')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Share error: $e')));
       }
     } finally {
       if (mounted) setState(() => _sharing = false);
@@ -89,25 +87,28 @@ class _RoastResultCardState extends State<RoastResultCard> {
     int pages = (widget.hours * 32).round();
     double km = double.parse((widget.hours * 4.5).toStringAsFixed(1));
     final rank = _getRankInfo(widget.hours);
+    final accentColor = widget.isFriendMode ? const Color(0xFF38BDF8) : Colors.deepOrangeAccent;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Screenshot(
           controller: _screenshotController,
           child: Container(
-            padding: const EdgeInsets.all(22),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF1F1218), Color(0xFF12121A)],
+                colors: [Color(0xFF1A1A24), Color(0xFF12121A)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.deepOrangeAccent.withOpacity(0.5), width: 1.5),
+              border: Border.all(color: accentColor.withOpacity(0.45), width: 1.5),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -115,7 +116,7 @@ class _RoastResultCardState extends State<RoastResultCard> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: Colors.redAccent.withOpacity(0.2),
+                        color: Colors.redAccent.withOpacity(0.18),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -135,24 +136,24 @@ class _RoastResultCardState extends State<RoastResultCard> {
                   decoration: BoxDecoration(
                     color: (rank['color'] as Color).withOpacity(0.15),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: (rank['color'] as Color).withOpacity(0.6)),
+                    border: Border.all(color: (rank['color'] as Color).withOpacity(0.5)),
                   ),
                   child: Text(
                     rank['title'],
-                    style: TextStyle(color: rank['color'], fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 0.5),
+                    style: TextStyle(color: rank['color'], fontWeight: FontWeight.bold, fontSize: 11),
                   ),
                 ),
                 const SizedBox(height: 14),
                 Text(
                   '${widget.targetName},',
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.deepOrangeAccent),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: accentColor),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   '"$roastText"',
                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, height: 1.4, color: Colors.white),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
@@ -169,7 +170,7 @@ class _RoastResultCardState extends State<RoastResultCard> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -187,9 +188,9 @@ class _RoastResultCardState extends State<RoastResultCard> {
         const SizedBox(height: 14),
         OutlinedButton.icon(
           onPressed: _sharing ? null : () => _shareCard(roastText),
-          icon: const Icon(Icons.share_rounded, color: Colors.deepOrangeAccent),
+          icon: Icon(Icons.share_rounded, color: accentColor),
           style: OutlinedButton.styleFrom(
-            side: const BorderSide(color: Colors.deepOrangeAccent),
+            side: BorderSide(color: accentColor),
             padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
