@@ -205,7 +205,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   void initState() {
     super.initState();
     lang = widget.initialLang;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _initAds());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _initAds();
+      _setupTts();
+    });
+  }
+
+  Future<void> _setupTts() async {
+    try {
+      await _tts.setEngine('com.google.android.tts');
+      await _tts.awaitSpeakCompletion(true);
+    } catch (_) {}
   }
 
   Future<void> _initAds() async {
@@ -238,9 +248,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         'fr': 'fr-FR',
         'ar': 'ar-SA',
       };
-      await _tts.setLanguage(ttsLangs[lang] ?? 'en-US');
-      await _tts.setPitch(0.95);
-      await _tts.setSpeechRate(0.52);
+      String chosenLocale = ttsLangs[lang] ?? 'en-US';
+      var isAvailable = await _tts.isLanguageAvailable(chosenLocale);
+      if (isAvailable == true || isAvailable == 1) {
+        await _tts.setLanguage(chosenLocale);
+      } else {
+        await _tts.setLanguage('en-US');
+      }
+      // Cute Kid AI Voice Pitch & Speed
+      await _tts.setPitch(1.45);
+      await _tts.setSpeechRate(0.54);
+      await _tts.setVolume(1.0);
 
       final data = localizedRoastData[lang]!;
       final levels = data['levels'] as List;
@@ -250,7 +268,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       String roastLine = roasts[seed % roasts.length].toString().replaceAll('{app}', app).replaceAll('{hrs}', hours.toStringAsFixed(1));
 
       await _tts.speak('$target! $roastLine');
-    } catch (_) {}
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Voice note: $e')));
+      }
+    }
   }
 
   @override
@@ -263,6 +285,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   @override
   Widget build(BuildContext context) {
     final data = localizedRoastData[lang]!;
+    const softBlue = Color(0xFF38BDF8);
 
     return Scaffold(
       appBar: AppBar(
@@ -318,7 +341,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             currentIndex: _tabIndex,
             onTap: (idx) => setState(() => _tabIndex = idx),
             backgroundColor: const Color(0xFF16161F),
-            selectedItemColor: _tabIndex == 0 ? Colors.deepOrangeAccent : Colors.purpleAccent,
+            selectedItemColor: _tabIndex == 0 ? Colors.deepOrangeAccent : softBlue,
             unselectedItemColor: Colors.grey,
             items: const [
               BottomNavigationBarItem(icon: Icon(Icons.local_fire_department_rounded), label: 'Roast Myself'),
@@ -506,6 +529,7 @@ class _FriendRoastPageState extends State<FriendRoastPage> {
     final data = localizedRoastData[widget.lang]!;
     final levels = data['levels'] as List;
     if (!levels.contains(level)) level = levels[1];
+    const softBlue = Color(0xFF38BDF8);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -515,17 +539,17 @@ class _FriendRoastPageState extends State<FriendRoastPage> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Colors.purpleAccent.withOpacity(0.15),
+              color: softBlue.withOpacity(0.12),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.purpleAccent.withOpacity(0.5)),
+              border: Border.all(color: softBlue.withOpacity(0.4)),
             ),
             child: const Row(
               children: [
-                Icon(Icons.sports_mma_rounded, color: Colors.purpleAccent),
+                Icon(Icons.sports_mma_rounded, color: softBlue),
                 SizedBox(width: 10),
                 Expanded(
-                  child: Text('Friend Roast Battle 🎯 — Enter your friend\'s name & send them a brutal roast card!',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
+                  child: Text("Friend Roast Battle 🎯 — Enter your friend's name & send them a roast card!",
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white70)),
                 ),
               ],
             ),
@@ -536,7 +560,7 @@ class _FriendRoastPageState extends State<FriendRoastPage> {
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               labelText: "Friend's Name (e.g. Kasun)",
-              prefixIcon: const Icon(Icons.person_search_rounded, color: Colors.purpleAccent),
+              prefixIcon: const Icon(Icons.person_search_rounded, color: softBlue),
               filled: true,
               fillColor: const Color(0xFF16161F),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
@@ -550,16 +574,16 @@ class _FriendRoastPageState extends State<FriendRoastPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('${data['hoursLabel']} ${hours.toStringAsFixed(1)} ${data['hrs']}',
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.purpleAccent)),
-                Slider(value: hours, min: 0.5, max: 18, divisions: 35, activeColor: Colors.purpleAccent, onChanged: (v) => setState(() => hours = v)),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: softBlue)),
+                Slider(value: hours, min: 0.5, max: 18, divisions: 35, activeColor: softBlue, onChanged: (v) => setState(() => hours = v)),
                 Text(data['appLabel']),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
                   children: apps.map((a) => ChoiceChip(
-                    label: Text(a),
+                    label: Text(a, style: TextStyle(color: app == a ? Colors.black : Colors.white, fontWeight: FontWeight.bold)),
                     selected: app == a,
-                    selectedColor: Colors.purpleAccent,
+                    selectedColor: softBlue,
                     onSelected: (_) => setState(() => app = a),
                   )).toList(),
                 ),
@@ -573,9 +597,9 @@ class _FriendRoastPageState extends State<FriendRoastPage> {
                       child: Container(
                         margin: const EdgeInsets.symmetric(horizontal: 4),
                         padding: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: BoxDecoration(color: level == l ? Colors.purpleAccent : const Color(0xFF222230), borderRadius: BorderRadius.circular(10)),
+                        decoration: BoxDecoration(color: level == l ? const Color(0xFF0284C7) : const Color(0xFF222230), borderRadius: BorderRadius.circular(10)),
                         alignment: Alignment.center,
-                        child: Text(l, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        child: Text(l, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
                       ),
                     ),
                   )).toList(),
@@ -589,9 +613,9 @@ class _FriendRoastPageState extends State<FriendRoastPage> {
               setState(() => seed++);
               widget.onSpeak(_friendName, app, hours, level, seed);
             },
-            icon: const Icon(Icons.record_voice_over_rounded, color: Colors.white),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.purpleAccent, padding: const EdgeInsets.symmetric(vertical: 15)),
-            label: Text('ROAST ${_friendName.toUpperCase()} 🔥', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.white)),
+            icon: const Icon(Icons.record_voice_over_rounded, color: Colors.black),
+            style: ElevatedButton.styleFrom(backgroundColor: softBlue, padding: const EdgeInsets.symmetric(vertical: 15)),
+            label: Text('ROAST ${_friendName.toUpperCase()} 🔥', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.black)),
           ),
           const SizedBox(height: 20),
           RoastResultCard(lang: widget.lang, hours: hours, app: app, level: level, seed: seed, targetName: _friendName, isFriendMode: true),
