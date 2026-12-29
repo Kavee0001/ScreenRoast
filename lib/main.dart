@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'roast_data.dart';
 import 'roast_card.dart';
 import 'neural_voice.dart';
+import 'daily_tasks.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -534,6 +535,22 @@ class _MyRoastPageState extends State<MyRoastPage> {
           ),
           const SizedBox(height: 20),
           RoastResultCard(lang: widget.lang, hours: hours, app: app, level: level, seed: seed, targetName: widget.username, isFriendMode: false),
+                      const SizedBox(height: 18),
+            DailyTasksWidget(
+              lang: widget.lang,
+              currentHours: hours,
+              onChallengeFailRoast: () {
+                setState(() => seed++);
+                widget.onSpeak(widget.username, app, hours, level, seed, false);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('💀 You left the app! Touch Grass Challenge FAILED!'),
+                    backgroundColor: Colors.redAccent,
+                  ),
+                );
+              },
+            ),
+
         ],
       ),
     );
