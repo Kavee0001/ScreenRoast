@@ -369,6 +369,23 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         children: [
           MyRoastPage(username: widget.username, lang: lang, onSpeak: _speakText),
           FriendRoastPage(lang: lang, onSpeak: _speakText),
+                    SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: DailyTasksWidget(
+              lang: lang,
+              currentHours: 4.5,
+              onChallengeFailRoast: () {
+                _speakText(widget.username, 'Phone', 4.5, 'Savage', DateTime.now().second);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('💀 You left the app! Touch Grass Challenge FAILED!'),
+                    backgroundColor: Colors.redAccent,
+                  ),
+                );
+              },
+            ),
+          ),
+
         ],
       ),
       bottomNavigationBar: Column(
@@ -380,12 +397,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             currentIndex: _tabIndex,
             onTap: (idx) => setState(() => _tabIndex = idx),
             backgroundColor: const Color(0xFF16161F),
-            selectedItemColor: _tabIndex == 0 ? Colors.deepOrangeAccent : softBlue,
+            selectedItemColor: _tabIndex == 0 ? Colors.deepOrangeAccent : (_tabIndex == 1 ? softBlue : const Color(0xFF6EE7B7)),
             unselectedItemColor: Colors.grey,
             items: const [
               BottomNavigationBarItem(icon: Icon(Icons.local_fire_department_rounded), label: 'Roast Myself'),
               BottomNavigationBarItem(icon: Icon(Icons.people_alt_rounded), label: 'Roast a Friend'),
+              BottomNavigationBarItem(icon: Icon(Icons.emoji_events_rounded), label: 'Missions'),
             ],
+
           ),
         ],
       ),
@@ -535,22 +554,7 @@ class _MyRoastPageState extends State<MyRoastPage> {
           ),
           const SizedBox(height: 20),
           RoastResultCard(lang: widget.lang, hours: hours, app: app, level: level, seed: seed, targetName: widget.username, isFriendMode: false),
-                      const SizedBox(height: 18),
-            DailyTasksWidget(
-              lang: widget.lang,
-              currentHours: hours,
-              onChallengeFailRoast: () {
-                setState(() => seed++);
-                widget.onSpeak(widget.username, app, hours, level, seed, false);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('💀 You left the app! Touch Grass Challenge FAILED!'),
-                    backgroundColor: Colors.redAccent,
-                  ),
-                );
-              },
-            ),
-
+         
         ],
       ),
     );
