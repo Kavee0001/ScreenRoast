@@ -1,4 +1,4 @@
-name: Build ScreenRoast APK
+name: Build Play Store Release
 
 on:
   push:
@@ -18,17 +18,52 @@ jobs:
           channel: 'stable'
       - name: Initialize Android project files
         run: flutter create . --platforms=android --project-name=screen_roast --org=com.kavee.screenroast
-      - name: Configure Manifest, Permissions, TTS Query, MinSDK 23, and Disable R8
+      - name: Generate Private Release Keystore
+        run: |
+          keytool -genkey -v -keystore android/app/upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload -storepass ScreenRoast2026 -keypass ScreenRoast2026 -dname "CN=Kavee, OU=Mobile, O=ScreenRoast, L=Colombo, S=Western, C=LK"
+          cat << 'EOF' > android/key.properties
+          storePassword=ScreenRoast2026
+          keyPassword=ScreenRoast2026
+          keyAlias=upload
+          storeFile=upload-keystore.jks
+          EOF
+      - name: Configure Manifest, Signing, MinSDK 23, and Disable R8
         run: |
           python3 -c 'p="android/app/src/main/AndroidManifest.xml"; s=open(p).read(); s=s.replace("<manifest","<manifest xmlns:tools=\"http://android.com\"",1) if "xmlns:tools" not in s else s; s=s.replace("android:label=\"screen_roast\"","android:label=\"ScreenRoast\""); s=s.replace("<application","<uses-permission android:name=\"android.permission.INTERNET\"/>\n    <uses-permission android:name=\"com.google.android.gms.permission.AD_ID\"/>\n    <uses-permission android:name=\"android.permission.PACKAGE_USAGE_STATS\" tools:ignore=\"ProtectedPermissions\"/>\n    <queries>\n        <intent>\n            <action android:name=\"android.intent.action.TTS_SERVICE\" />\n        </intent>\n    </queries>\n    <application",1); s=s.replace("</application>","    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"ca-app-pub-1646581407966796~5916824311\"/>\n    </application>"); open(p,"w").write(s)'
-          python3 -c 'import glob; p=glob.glob("android/app/build.gradle*")[0]; s=open(p).read(); s=s.replace("flutter.minSdkVersion","23"); s=s.replace("release {","release {\n            isMinifyEnabled = false\n            isShrinkResources = false"); open(p,"w").write(s)'
+          python3 -c '
+          import glob
+          p = glob.glob("android/app/build.gradle*")[0]
+          s = open(p).read()
+          s = s.replace("flutter.minSdkVersion", "23")
+          signing_block = """
+              signingConfigs {
+                  create("release") {
+                      keyAlias = "upload"
+                      keyPassword = "ScreenRoast2026"
+                      storeFile = file("upload-keystore.jks")
+                      storePassword = "ScreenRoast2026"
+                  }
+              }
+          """
+          s = s.replace("buildTypes {", signing_block + "\n    buildTypes {")
+          s = s.replace("signingConfig = signingConfigs.getByName(\"debug\")", "signingConfig = signingConfigs.getByName(\"release\")")
+          s = s.replace("release {", "release {\n            isMinifyEnabled = false\n            isShrinkResources = false")
+          open(p, "w").write(s)
+          '
       - name: Get dependencies
         run: flutter pub get
-      - name: Build Working APK
-        run: flutter build apk --release --no-shrink
-      - name: Publish Direct APK
+      - name: Generate 3D App Icon
+        run: dart run flutter_launcher_icons || true
+      - name: Build Signed APK and Play Store AAB
+        run: |
+          flutter build apk --release --no-shrink
+          flutter build appbundle --release --no-shrink
+      - name: Publish Release Files
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.${{ github.run_number }}
-          name: ScreenRoast v1.1.${{ github.run_number }}
-          files: build/app/outputs/flutter-apk/app-release.apk
+          tag_name: v1.4.${{ github.run_number }}
+          name: ScreenRoast PlayStore v1.4.${{ github.run_number }}
+          files: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/bundle/release/app-release.aab
+            android/app/upload-keystore.jks
