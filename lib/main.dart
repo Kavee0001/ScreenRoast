@@ -308,13 +308,19 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xFF0D0D12),
         elevation: 0,
+        toolbarHeight: 68,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Yo, ${widget.username} 🔥', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-            Text(data['subtitle'], style: const TextStyle(color: Colors.grey, fontSize: 11)),
+            Text(
+              'Hey, ${widget.username} 🔥',
+              style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: 0.3),
+              overflow: TextOverflow.ellipsis,
+            ),
+            Text(data['subtitle'], style: const TextStyle(color: Colors.grey, fontSize: 11.5)),
           ],
         ),
+
         actions: [
           IconButton(
             icon: Icon(voiceEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded, color: voiceEnabled ? Colors.deepOrangeAccent : Colors.grey),
