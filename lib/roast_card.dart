@@ -37,7 +37,7 @@ class _RoastResultCardState extends State<RoastResultCard> {
   Map<String, dynamic> _getRankInfo(double hrs, String lang) {
     final Map<String, List<String>> localizedRanks = {
       'en': ['🌱 TOUCHING GRASS LEGEND', '📱 CASUAL SCROLLER', '🧟 CERTIFIED SCREEN ZOMBIE', '💀 FINAL BOSS OF BRAINROT'],
-      'si': ['🌱 සුපිරි ජීවිතයක් ගෙවන පොරක්', '📱 ශේප් එකේ ෆෝන් එක ඔබන කෙනෙක්', '🧟 ෆෝන් එකටම ඇබ්බැහි වුණු සොම්බියෙක්', '💀 තිරයටම ජීවිතේ පූජා කරපු ඩයල් එක'],
+      'si': ['🌱 සුපිරි ජීවිතයක් ගෙවන පොරක්', '📱 ශේප් එකේ ෆෝන් එක ඔබන කෙනෙක්', '🧟 ෆෝන් එකටම ඇබ්බැහි වුණු සොම්බියෙක්', '💀 ෆෝන් ඇබ්බැහියේ උපරිම ලෙවල් එක'],
       'es': ['🌱 LEYENDA TOCANDO PASTO', '📱 SCROLLER CASUAL', '🧟 ZOMBI DE PANTALLA CERTIFICADO', '💀 JEFE FINAL DEL BRAINROT'],
       'pt': ['🌱 LENDA TOCANDO GRAMA', '📱 SCROLLER CASUAL', '🧟 ZUMBI DE TELA CERTIFICADO', '💀 CHEFE FINAL DO BRAINROT'],
       'hi': ['🌱 असली ज़िंदगी जीने वाला लीजेंड', '📱 नॉर्मल स्क्रोलर', '🧟 पक्का स्क्रीन ज़ॉम्बी', '💀 ब्रेनरॉट का फाइनल बॉस'],
@@ -47,13 +47,13 @@ class _RoastResultCardState extends State<RoastResultCard> {
 
     final titles = localizedRanks[lang] ?? localizedRanks['en']!;
     if (hrs <= 2.5) {
-      return {'title': titles[0], 'color': const Color(0xFF34D399)};
+      return {'title': titles[0], 'color': const Color(0xFF34D399), 'mascot': '🦊', 'subMascot': '🌿'};
     } else if (hrs <= 5.5) {
-      return {'title': titles[1], 'color': const Color(0xFF38BDF8)};
+      return {'title': titles[1], 'color': const Color(0xFF38BDF8), 'mascot': '👀', 'subMascot': '📱'};
     } else if (hrs <= 8.5) {
-      return {'title': titles[2], 'color': const Color(0xFFFB923C)};
+      return {'title': titles[2], 'color': const Color(0xFFFB923C), 'mascot': '🧟', 'subMascot': '⚡'};
     } else {
-      return {'title': titles[3], 'color': const Color(0xFFF43F5E)};
+      return {'title': titles[3], 'color': const Color(0xFFF43F5E), 'mascot': '💀', 'subMascot': '👑'};
     }
   }
 
@@ -100,6 +100,7 @@ class _RoastResultCardState extends State<RoastResultCard> {
     int pages = (widget.hours * 32).round();
     double km = double.parse((widget.hours * 4.5).toStringAsFixed(1));
     final rank = _getRankInfo(widget.hours, widget.lang);
+    final Color rankColor = rank['color'] as Color;
     final Color primaryGlow = widget.isFriendMode ? const Color(0xFF0EA5E9) : const Color(0xFFFF5722);
     final Color secondaryGlow = widget.isFriendMode ? const Color(0xFF6366F1) : const Color(0xFFF43F5E);
 
@@ -178,40 +179,89 @@ class _RoastResultCardState extends State<RoastResultCard> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 16),
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Text(
-                        hrsStr,
-                        style: TextStyle(
-                          fontSize: 44,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.white,
-                          height: 1.0,
-                          shadows: [Shadow(color: primaryGlow.withOpacity(0.6), blurRadius: 18)],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: [
+                                Text(
+                                  hrsStr,
+                                  style: TextStyle(
+                                    fontSize: 44,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.white,
+                                    height: 1.0,
+                                    shadows: [Shadow(color: primaryGlow.withOpacity(0.6), blurRadius: 18)],
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  data['hrs'].toString().toUpperCase(),
+                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: primaryGlow, letterSpacing: 1.0),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: rankColor.withOpacity(0.14),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: rankColor.withOpacity(0.55)),
+                              ),
+                              child: Text(
+                                rank['title'],
+                                style: TextStyle(color: rankColor, fontWeight: FontWeight.w800, fontSize: 10.5, letterSpacing: 0.3),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      Text(
-                        data['hrs'].toString().toUpperCase(),
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: primaryGlow, letterSpacing: 1.0),
+                      const SizedBox(width: 10),
+                      // Glowing 3D Mascot Avatar Badge
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            width: 72,
+                            height: 72,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                colors: [rankColor.withOpacity(0.35), rankColor.withOpacity(0.08)],
+                              ),
+                              border: Border.all(color: rankColor.withOpacity(0.75), width: 2),
+                              boxShadow: [
+                                BoxShadow(color: rankColor.withOpacity(0.35), blurRadius: 18, spreadRadius: 1),
+                              ],
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(rank['mascot'], style: const TextStyle(fontSize: 36)),
+                          ),
+                          Positioned(
+                            right: -4,
+                            top: -4,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF161622),
+                                shape: BoxShape.circle,
+                                border: Border.all(color: rankColor.withOpacity(0.6)),
+                              ),
+                              child: Text(rank['subMascot'], style: const TextStyle(fontSize: 14)),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: (rank['color'] as Color).withOpacity(0.14),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: (rank['color'] as Color).withOpacity(0.55)),
-                    ),
-                    child: Text(
-                      rank['title'],
-                      style: TextStyle(color: rank['color'], fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 0.4),
-                    ),
                   ),
                   const SizedBox(height: 18),
                   Container(
