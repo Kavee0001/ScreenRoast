@@ -1,7 +1,7 @@
 name: screen_roast
 description: A viral multi-language screen time roast app.
 publish_to: 'none'
-version: 1.4.0+5
+version: 1.4.1+6
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -27,11 +27,11 @@ dev_dependencies:
 flutter_launcher_icons:
   android: true
   ios: false
-  image_path: "image_6d9e3654.jpg"
-  adaptive_icon_background: "#0D0D12"
-  adaptive_icon_foreground: "image_6d9e3654.jpg"
+  image_path: "icon.png"
+  adaptive_icon_background: "#000000"
+  adaptive_icon_foreground: "icon.png"
 
 flutter:
   uses-material-design: true
   assets:
-    - image_6d9e3654.jpg
+    - icon.png
