@@ -18,30 +18,31 @@ jobs:
           channel: 'stable'
       - name: Initialize Android project files
         run: flutter create . --platforms=android --project-name=screen_roast --org=com.kavee.screenroast
-      - name: Set App Label and Proper Adaptive Full-Bleed Icon
+      - name: Set App Label and Full-Bleed Icon
         run: |
           pip install pillow -q
           python3 -c '
           from PIL import Image
-          import os
+          import glob, os
           img = Image.open("icon.png").convert("RGBA")
           sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
           for k, sz in sizes.items():
               img.resize((sz, sz), Image.LANCZOS).save(f"android/app/src/main/res/mipmap-{k}/ic_launcher.png", "PNG")
-              fg_sz = int(sz * 2.25)
+          for p in glob.glob("android/app/src/main/res/**/ic_launcher_foreground.png", recursive=True):
+              with Image.open(p) as old:
+                  fg_sz = old.size[0]
               canvas = Image.new("RGBA", (fg_sz, fg_sz), (0, 0, 0, 255))
-              inner = int(fg_sz * 0.68)
+              inner = int(fg_sz * 0.66)
               resized = img.resize((inner, inner), Image.LANCZOS)
               offset = (fg_sz - inner) // 2
               canvas.paste(resized, (offset, offset), resized)
-              canvas.save(f"android/app/src/main/res/drawable/ic_launcher_foreground_{k}.png", "PNG")
-          os.makedirs("android/app/src/main/res/mipmap-anydpi-v26", exist_ok=True)
-          with open("android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml", "w") as f:
-              f.write("""<?xml version="1.0" encoding="utf-8"?>
-          <adaptive-icon xmlns:android="http://android.com">
-              <background android:drawable="@android:color/black"/>
-              <foreground android:drawable="@drawable/ic_launcher_foreground_xxxhdpi"/>
-          </adaptive-icon>""")
+              canvas.save(p, "PNG")
+          for p in glob.glob("android/app/src/main/res/**/ic_launcher_background.png", recursive=True):
+              with Image.open(p) as old:
+                  bg_sz = old.size[0]
+              Image.new("RGBA", (bg_sz, bg_sz), (0, 0, 0, 255)).save(p, "PNG")
+          for p in glob.glob("android/app/src/main/res/values*/ic_launcher_background.xml"):
+              open(p, "w").write("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n    <color name=\"ic_launcher_background\">#000000</color>\n</resources>\n")
           '
       - name: Copy Existing Release Keystore
         run: |
