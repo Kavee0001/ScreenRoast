@@ -18,6 +18,12 @@ jobs:
           channel: 'stable'
       - name: Initialize Android project files
         run: flutter create . --platforms=android --project-name=screen_roast --org=com.kavee.screenroast
+      - name: Force Inject Full-Bleed 3D App Icon
+        run: |
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for dir in android/app/src/main/res/mipmap-*; do
+            cp icon.png "$dir/ic_launcher.png"
+          done
       - name: Copy Existing Release Keystore
         run: |
           cp upload-keystore.jks android/app/upload-keystore.jks
@@ -52,8 +58,6 @@ jobs:
           '
       - name: Get dependencies
         run: flutter pub get
-      - name: Generate 3D App Icon
-        run: dart run flutter_launcher_icons || true
       - name: Build Signed APK and Play Store AAB
         run: |
           flutter build apk --release --no-shrink
