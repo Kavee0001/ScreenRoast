@@ -18,17 +18,30 @@ jobs:
           channel: 'stable'
       - name: Initialize Android project files
         run: flutter create . --platforms=android --project-name=screen_roast --org=com.kavee.screenroast
-      - name: Force Inject Real PNG Full-Bleed App Icon
+      - name: Set App Label and Proper Adaptive Full-Bleed Icon
         run: |
-          rm -rf android/app/src/main/res/mipmap-anydpi-v26
           pip install pillow -q
           python3 -c '
           from PIL import Image
-          import glob
+          import os
           img = Image.open("icon.png").convert("RGBA")
           sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
           for k, sz in sizes.items():
               img.resize((sz, sz), Image.LANCZOS).save(f"android/app/src/main/res/mipmap-{k}/ic_launcher.png", "PNG")
+              fg_sz = int(sz * 2.25)
+              canvas = Image.new("RGBA", (fg_sz, fg_sz), (0, 0, 0, 255))
+              inner = int(fg_sz * 0.68)
+              resized = img.resize((inner, inner), Image.LANCZOS)
+              offset = (fg_sz - inner) // 2
+              canvas.paste(resized, (offset, offset), resized)
+              canvas.save(f"android/app/src/main/res/drawable/ic_launcher_foreground_{k}.png", "PNG")
+          os.makedirs("android/app/src/main/res/mipmap-anydpi-v26", exist_ok=True)
+          with open("android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://android.com">
+              <background android:drawable="@android:color/black"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground_xxxhdpi"/>
+          </adaptive-icon>""")
           '
       - name: Copy Existing Release Keystore
         run: |
@@ -41,7 +54,7 @@ jobs:
           EOF
       - name: Configure Manifest, Signing, MinSDK 23, and Disable R8
         run: |
-          python3 -c 'p="android/app/src/main/AndroidManifest.xml"; s=open(p).read(); s=s.replace("<manifest", "<manifest xmlns:tools=\"http://android.com\"") if "xmlns:tools" not in s else s; perms="<uses-permission android:name=\"android.permission.PACKAGE_USAGE_STATS\" tools:ignore=\"ProtectedPermissions\"/>\n    <uses-permission android:name=\"android.permission.INTERNET\"/>\n    <uses-permission android:name=\"com.google.android.gms.permission.AD_ID\"/>\n    "; s=s.replace("<application", perms + "<application"); s=s.replace("<application", "<application android:usesCleartextTraffic=\"true\"") if "usesCleartextTraffic" not in s else s; open(p, "w").write(s)'
+          python3 -c 'p="android/app/src/main/AndroidManifest.xml"; s=open(p).read(); s=s.replace("android:label=\"screen_roast\"", "android:label=\"ScreenRoast\""); s=s.replace("<manifest", "<manifest xmlns:tools=\"http://android.com\"") if "xmlns:tools" not in s else s; perms="<uses-permission android:name=\"android.permission.PACKAGE_USAGE_STATS\" tools:ignore=\"ProtectedPermissions\"/>\n    <uses-permission android:name=\"android.permission.INTERNET\"/>\n    <uses-permission android:name=\"com.google.android.gms.permission.AD_ID\"/>\n    "; s=s.replace("<application", perms + "<application"); s=s.replace("<application", "<application android:usesCleartextTraffic=\"true\"") if "usesCleartextTraffic" not in s else s; open(p, "w").write(s)'
           python3 -c '
           import glob
           p = glob.glob("android/app/build.gradle*")[0]
