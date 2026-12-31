@@ -56,7 +56,7 @@ jobs:
           s = s.replace("<application", "<application android:usesCleartextTraffic=\"true\"")
           admob_meta = """        <meta-data
                       android:name="com.google.android.gms.ads.APPLICATION_ID"
-                      android:value="ca-app-pub-1646581407966796~2810212650"/>
+                      android:value="ca-app-pub-1646581407966796~5916824311"/>
           </application>"""
           s = s.replace("</application>", admob_meta)
           open(p, "w").write(s)
