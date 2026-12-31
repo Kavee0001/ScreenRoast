@@ -18,31 +18,25 @@ jobs:
           channel: 'stable'
       - name: Initialize Android project files
         run: flutter create . --platforms=android --project-name=screen_roast --org=com.kavee.screenroast
-      - name: Set App Label and Full-Bleed Icon
+      - name: Safe Zero-Crash Icon Replacement
         run: |
           pip install pillow -q
           python3 -c '
           from PIL import Image
-          import glob, os
+          import glob
           img = Image.open("icon.png").convert("RGBA")
-          sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
-          for k, sz in sizes.items():
-              img.resize((sz, sz), Image.LANCZOS).save(f"android/app/src/main/res/mipmap-{k}/ic_launcher.png", "PNG")
-          for p in glob.glob("android/app/src/main/res/**/ic_launcher_foreground.png", recursive=True):
+          for p in glob.glob("android/app/src/main/res/**/ic_launcher*.png", recursive=True):
               with Image.open(p) as old:
-                  fg_sz = old.size[0]
-              canvas = Image.new("RGBA", (fg_sz, fg_sz), (0, 0, 0, 255))
-              inner = int(fg_sz * 0.66)
-              resized = img.resize((inner, inner), Image.LANCZOS)
-              offset = (fg_sz - inner) // 2
-              canvas.paste(resized, (offset, offset), resized)
-              canvas.save(p, "PNG")
-          for p in glob.glob("android/app/src/main/res/**/ic_launcher_background.png", recursive=True):
-              with Image.open(p) as old:
-                  bg_sz = old.size[0]
-              Image.new("RGBA", (bg_sz, bg_sz), (0, 0, 0, 255)).save(p, "PNG")
-          for p in glob.glob("android/app/src/main/res/values*/ic_launcher_background.xml"):
-              open(p, "w").write("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n    <color name=\"ic_launcher_background\">#000000</color>\n</resources>\n")
+                  w, h = old.size
+              if "foreground" in p:
+                  canvas = Image.new("RGBA", (w, h), (0, 0, 0, 255))
+                  inner = int(w * 0.65)
+                  resized = img.resize((inner, inner), Image.LANCZOS)
+                  offset = (w - inner) // 2
+                  canvas.paste(resized, (offset, offset), resized)
+                  canvas.save(p, "PNG")
+              else:
+                  img.resize((w, h), Image.LANCZOS).save(p, "PNG")
           '
       - name: Copy Existing Release Keystore
         run: |
@@ -85,8 +79,8 @@ jobs:
       - name: Publish Release Files
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.4.5${{ github.run_number }}
-          name: ScreenRoast PlayStore v1.4.5${{ github.run_number }}
+          tag_name: v1.5.0${{ github.run_number }}
+          name: ScreenRoast PlayStore v1.5.0${{ github.run_number }}
           files: |
             build/app/outputs/flutter-apk/app-release.apk
             build/app/outputs/bundle/release/app-release.aab
