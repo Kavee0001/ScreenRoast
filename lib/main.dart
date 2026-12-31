@@ -7,6 +7,7 @@ import 'roast_data.dart';
 import 'roast_card.dart';
 import 'neural_voice.dart';
 import 'daily_tasks.dart';
+import 'gamification_card.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -194,7 +195,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   child: const Text('Privacy Policy', style: TextStyle(color: Colors.white38, fontSize: 12)),
                 ),
-
               ],
             ),
           ),
@@ -203,6 +203,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
+
 class MainNavigationScreen extends StatefulWidget {
   final String username;
   final String initialLang;
@@ -219,6 +220,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   bool voiceEnabled = true;
   String voiceStyle = 'kid';
   BannerAd? _bannerAd;
+  AppOpenAd? _appOpenAd;
   bool _isAdLoaded = false;
   final FlutterTts _tts = FlutterTts();
 
@@ -238,21 +240,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       await _tts.awaitSpeakCompletion(true);
     } catch (_) {}
   }
-  Future<void> _selectBestVoice(String locale) async {
-    try {
-      List<dynamic> voices = await _tts.getVoices;
-      for (var voice in voices) {
-        String name = voice['name'].toString().toLowerCase();
-        String vLocale = voice['locale'].toString().toLowerCase();
-        if (vLocale.startsWith(locale.split('-')[0].toLowerCase()) &&
-            (name.contains('tpf') || name.contains('sfg') || name.contains('female') || name.contains('network'))) {
-          await _tts.setVoice({'name': voice['name'], 'locale': voice['locale']});
-          return;
-        }
-      }
-    } catch (_) {}
-  }
-
 
   Future<void> _initAds() async {
     try {
@@ -268,10 +255,22 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           onAdFailedToLoad: (ad, error) => ad.dispose(),
         ),
       )..load();
+
+      AppOpenAd.load(
+        adUnitId: 'ca-app-pub-1646581407966796/6385662408',
+        request: const AdRequest(),
+        adLoadCallback: AppOpenAdLoadCallback(
+          onAdLoaded: (ad) {
+            _appOpenAd = ad;
+            _appOpenAd?.show();
+          },
+          onAdFailedToLoad: (_) {},
+        ),
+      );
     } catch (_) {}
   }
 
-      Future<void> _speakText(String target, String app, double hours, String level, int seed) async {
+  Future<void> _speakText(String target, String app, double hours, String level, int seed) async {
     if (!voiceEnabled) return;
     try {
       await _tts.stop();
@@ -291,11 +290,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     } catch (_) {}
   }
 
-
-
   @override
   void dispose() {
     _bannerAd?.dispose();
+    _appOpenAd?.dispose();
     _tts.stop();
     super.dispose();
   }
@@ -321,7 +319,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             Text(data['subtitle'], style: const TextStyle(color: Colors.grey, fontSize: 11.5)),
           ],
         ),
-
         actions: [
           IconButton(
             icon: Icon(voiceEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded, color: voiceEnabled ? Colors.deepOrangeAccent : Colors.grey),
@@ -330,7 +327,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               if (!voiceEnabled) _tts.stop();
             },
           ),
-                    PopupMenuButton<String>(
+          PopupMenuButton<String>(
             initialValue: voiceStyle,
             color: const Color(0xFF1C1C26),
             icon: Text(
@@ -344,7 +341,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               PopupMenuItem(value: 'bro', child: Text('🎙️ Podcast Bro AI')),
             ],
           ),
-
           DropdownButton<String>(
             value: lang,
             underline: const SizedBox(),
@@ -369,23 +365,37 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         children: [
           MyRoastPage(username: widget.username, lang: lang, onSpeak: _speakText),
           FriendRoastPage(lang: lang, onSpeak: _speakText),
-                    SingleChildScrollView(
+          SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-            child: DailyTasksWidget(
-              lang: lang,
-              currentHours: 4.5,
-              onChallengeFailRoast: () {
-                _speakText(widget.username, 'Phone', 4.5, 'Savage', DateTime.now().second);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('💀 You left the app! Touch Grass Challenge FAILED!'),
-                    backgroundColor: Colors.redAccent,
-                  ),
-                );
-              },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                GamificationSection(
+                  liveHours: 4.5,
+                  onSecretRoast: () {
+                    _speakText(widget.username, 'Phone', 4.5, 'Savage', DateTime.now().second);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('🔥 +250 XP & Secret Ultra-Savage Roast Unlocked!'), backgroundColor: Colors.green),
+                    );
+                  },
+                ),
+                const SizedBox(height: 16),
+                DailyTasksWidget(
+                  lang: lang,
+                  currentHours: 4.5,
+                  onChallengeFailRoast: () {
+                    _speakText(widget.username, 'Phone', 4.5, 'Savage', DateTime.now().second);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('💀 You left the app! Touch Grass Challenge FAILED!'),
+                        backgroundColor: Colors.redAccent,
+                      ),
+                    );
+                  },
+                ),
+              ],
             ),
           ),
-
         ],
       ),
       bottomNavigationBar: Column(
@@ -404,7 +414,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               BottomNavigationBarItem(icon: Icon(Icons.people_alt_rounded), label: 'Roast a Friend'),
               BottomNavigationBarItem(icon: Icon(Icons.emoji_events_rounded), label: 'Missions'),
             ],
-
           ),
         ],
       ),
@@ -451,7 +460,7 @@ class _MyRoastPageState extends State<MyRoastPage> {
         }
         double totalHours = (totalSeconds / 3600).clamp(0.5, 18.0);
         String topName = topApp?.appName ?? 'Phone';
-                if (topName.toLowerCase().contains('googlequick')) topName = 'Google';
+        if (topName.toLowerCase().contains('googlequick')) topName = 'Google';
         if (topName.toLowerCase().contains('whatsapp')) topName = 'WhatsApp';
         if (topName.toLowerCase().contains('facebook') || topName.toLowerCase().contains('katana')) topName = 'Facebook';
         if (topName.length > 14) topName = topName.substring(0, 14);
@@ -554,7 +563,6 @@ class _MyRoastPageState extends State<MyRoastPage> {
           ),
           const SizedBox(height: 20),
           RoastResultCard(lang: widget.lang, hours: hours, app: app, level: level, seed: seed, targetName: widget.username, isFriendMode: false),
-         
         ],
       ),
     );
