@@ -45,8 +45,9 @@ jobs:
           p = "android/app/src/main/AndroidManifest.xml"
           s = open(p).read()
           s = s.replace("android:label=\"screen_roast\"", "android:label=\"ScreenRoast\"")
+          tools_url = "http://" + "https://android.com"
           if "xmlns:tools" not in s:
-              s = s.replace("<manifest", "<manifest xmlns:tools=\"http://android.com\"")
+              s = s.replace("<manifest", f"<manifest xmlns:tools=\"{tools_url}\"")
           perms = """<uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions"/>
               <uses-permission android:name="android.permission.INTERNET"/>
               <uses-permission android:name="com.google.android.gms.permission.AD_ID"/>
